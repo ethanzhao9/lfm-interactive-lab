@@ -1,0 +1,396 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>Light-field Microscope Lab v0.3.0 · 光场显微成像交互实验室</title>
+<meta name="description" content="从光线、Raw 光场、像素重排、角度视差到数字重聚焦，逐步理解光场显微镜如何用一张二维图像编码三维信息。" />
+<style>
+:root{
+  --bg:#061018;--panel:#0b1721;--panel2:#0f202d;--line:#274052;--text:#edf8fc;--muted:#9db4c1;
+  --cyan:#62e8ff;--blue:#7aa7ff;--gold:#ffd26c;--green:#85efb2;--red:#ff9a86;--ink:#03090e;
+  --shadow:0 18px 50px rgba(0,0,0,.26);
+}
+*{box-sizing:border-box} html{scroll-behavior:smooth} body{margin:0;background:radial-gradient(circle at 20% -10%,#12354b 0,#07131c 36%,#040a0f 100%);color:var(--text);font-family:Inter,"PingFang SC","Microsoft YaHei",system-ui,sans-serif;line-height:1.55}
+button,input,select{font:inherit}.app{max-width:1500px;margin:auto;padding:18px 18px 48px}.top{display:flex;justify-content:space-between;gap:20px;align-items:flex-start;margin-bottom:14px}.eyebrow{font-size:11px;letter-spacing:.16em;text-transform:uppercase;color:var(--cyan);font-weight:900}.top h1{font-size:clamp(28px,4vw,49px);line-height:1.05;margin:5px 0 8px;max-width:920px}.lead{margin:0;color:var(--muted);max-width:900px}.topActions{display:flex;gap:8px;flex-wrap:wrap;justify-content:flex-end}.btn{background:#0d2130;border:1px solid #345469;color:#e9f8ff;border-radius:11px;padding:9px 13px;cursor:pointer}.btn:hover{border-color:var(--cyan)}.btn.primary{background:linear-gradient(180deg,#16465b,#123344);border-color:#48cbe8}.btn.active{border-color:var(--cyan);box-shadow:0 0 0 2px rgba(98,232,255,.11) inset}
+.card{background:linear-gradient(180deg,rgba(14,31,43,.97),rgba(8,19,28,.97));border:1px solid var(--line);border-radius:17px;box-shadow:var(--shadow)}
+.quick{display:grid;grid-template-columns:1.3fr 1fr 1fr 1fr auto;gap:12px;padding:13px 14px;align-items:end;margin-bottom:14px}.q label{display:block;color:#9fb5c2;font-size:11px;margin-bottom:5px}.q select{width:100%;background:#07151f;color:var(--text);border:1px solid #304b5d;border-radius:9px;padding:8px}.q .value{float:right;color:var(--cyan);font-variant-numeric:tabular-nums}.q input[type=range]{width:100%;accent-color:#62e8ff}.qHint{font-size:10px;color:#7f99a9;margin-top:3px}.advanced{display:none;padding:11px 14px 14px;border-top:1px solid #23394a;grid-column:1/-1}.advanced.open{display:grid;grid-template-columns:repeat(4,1fr);gap:12px}.advBox{background:#07151e;border:1px solid #223b4b;border-radius:10px;padding:9px 10px}.advBox label{font-size:11px;color:#9fb6c3;display:flex;justify-content:space-between}.advBox input[type=range]{width:100%;accent-color:#7aa7ff}.switchRow{display:flex;gap:6px;margin-top:6px}.switchRow button{flex:1;background:#091821;border:1px solid #304a5b;color:#b9ced8;border-radius:8px;padding:6px;cursor:pointer;font-size:11px}.switchRow button.active{border-color:var(--cyan);color:#fff;background:#103344}
+.stepper{display:grid;grid-template-columns:repeat(5,1fr);gap:8px;margin:14px 0}.step{position:relative;padding:10px 11px;text-align:left;background:#091721;border:1px solid #294253;border-radius:12px;color:#b7ccd6;cursor:pointer;min-height:62px}.step .n{display:inline-grid;place-items:center;width:23px;height:23px;border-radius:50%;border:1px solid #36586e;font-size:10px;margin-right:5px}.step strong{font-size:12px;color:#dcecf3}.step small{display:block;font-size:10px;color:#7f9aa9;margin-top:4px}.step.active{border-color:#52d9f4;background:#0e2836}.step.active .n{background:#1a5369;border-color:#62e8ff;color:white}.step.done:after{content:"✓";position:absolute;right:8px;top:7px;color:var(--green);font-size:11px}
+.stage{padding:16px}.stageHead{display:flex;justify-content:space-between;gap:12px;align-items:flex-start;margin-bottom:12px}.stageHead h2{margin:0;font-size:20px}.stageHead p{margin:3px 0 0;color:var(--muted);font-size:12px;max-width:850px}.takeaway{font-size:11px;background:#07141d;border:1px solid #2d4a5d;border-radius:999px;padding:6px 10px;color:#cdebf5;white-space:nowrap}.stepPage{display:none}.stepPage.active{display:block}.grid2{display:grid;grid-template-columns:minmax(0,1.48fr) minmax(280px,.52fr);gap:14px}.gridEqual{display:grid;grid-template-columns:1fr 1fr;gap:14px}.viz{background:#030b11;border:1px solid #233a4a;border-radius:14px;overflow:hidden;position:relative}.vizHead{display:flex;justify-content:space-between;gap:10px;align-items:flex-start;padding:10px 11px;border-bottom:1px solid #233a4a;background:#091721}.vizTitle{font-size:13px;font-weight:850}.vizSub{font-size:10px;color:#8da5b3;margin-top:2px}.badge{font-size:10px;border:1px solid #31566b;border-radius:999px;padding:3px 7px;color:#c9f4ff}.canvasBox{height:470px;display:flex;align-items:center;justify-content:center;padding:10px;position:relative}.canvasBox.medium{height:365px}.canvasBox.small{height:270px}.canvasBox canvas{max-width:100%;max-height:100%;border-radius:8px}.canvasBox.pixel canvas{image-rendering:pixelated}.caption{position:absolute;left:10px;right:10px;bottom:9px;background:rgba(3,9,14,.84);border:1px solid rgba(78,126,151,.30);border-radius:9px;padding:7px 9px;font-size:10px;color:#b6cad4;pointer-events:none}.caption b{color:#fff}.info{padding:15px;background:#081720;border:1px solid #274152;border-radius:14px}.info h3{margin:0 0 8px;font-size:15px}.info p,.info li{font-size:12px;color:#a9bfca}.info ul{padding-left:18px}.key{display:grid;grid-template-columns:auto 1fr;gap:7px 10px;font-size:11px;margin:10px 0}.key span:nth-child(odd){color:#74dff5}.key span:nth-child(even){color:#c8dbe4}.formula{font-family:"Times New Roman",serif;background:#030c12;border:1px solid #244050;border-radius:10px;padding:9px 10px;color:#dcf8ff;font-size:13px}.warn{background:#21170e;border:1px solid #604229;border-radius:10px;padding:9px 10px;color:#ffd7a2;font-size:11px}.good{background:#0b2019;border:1px solid #2b5a47;border-radius:10px;padding:9px 10px;color:#aef1c8;font-size:11px}.why{color:#ffd26c;font-weight:800}.miniStats{display:grid;grid-template-columns:repeat(3,1fr);gap:7px;margin-top:10px}.stat{background:#06121a;border:1px solid #203746;border-radius:9px;padding:8px;text-align:center}.stat b{display:block;font-size:15px;color:#e9f7fb}.stat small{font-size:9px;color:#8098a6}.lensletZoom{margin-top:14px}.lensletGrid{display:grid;grid-template-columns:1fr 1fr;gap:12px}.anglePicker{display:grid;gap:3px;margin:10px auto;width:min(260px,100%);aspect-ratio:1}.anglePicker button{border:1px solid #294454;background:#07141d;border-radius:4px;cursor:pointer;padding:0;min-width:0}.anglePicker button.inside{background:#0d2634}.anglePicker button.active{background:#5fe7ff;border-color:#d8fbff;box-shadow:0 0 14px rgba(95,231,255,.44)}.anglePicker button.outside{opacity:.18;cursor:not-allowed}.viewStrip{display:grid;grid-template-columns:repeat(5,1fr);gap:7px}.viewCard{background:#06131b;border:1px solid #223a49;border-radius:10px;overflow:hidden}.viewCard canvas{width:100%;aspect-ratio:1;display:block;image-rendering:auto}.viewCard div{font-size:9px;text-align:center;color:#8da6b4;padding:4px}.progressBar{height:6px;background:#07131b;border-radius:99px;overflow:hidden;border:1px solid #1f3948;margin-top:8px}.progressBar i{display:block;height:100%;width:0;background:linear-gradient(90deg,#4ccde9,#85efb2)}.depthControls{display:flex;gap:8px;align-items:center;margin:10px 0}.depthControls input{flex:1;accent-color:#62e8ff}.depthVal{font-size:12px;color:var(--cyan);min-width:62px;text-align:right}.reconGrid{display:grid;grid-template-columns:1.1fr .9fr;gap:14px}.curveWrap{height:160px}.tourTip{display:none;position:fixed;z-index:10;bottom:18px;left:50%;transform:translateX(-50%);max-width:700px;width:calc(100% - 30px);background:#0a1e2a;border:1px solid #4ccfe8;border-radius:13px;padding:11px 13px;box-shadow:0 15px 50px rgba(0,0,0,.5);font-size:12px;color:#d7edf6}.tourTip.show{display:flex;justify-content:space-between;gap:10px;align-items:center}.tourTip button{background:#12384a;border:1px solid #4ccfe8;color:white;border-radius:8px;padding:6px 10px;cursor:pointer}.footer{font-size:10px;color:#6f8997;margin-top:11px;padding:6px 2px}.nowrap{white-space:nowrap}
+@media(max-width:1100px){.quick{grid-template-columns:1fr 1fr}.quick>button{grid-column:auto}.advanced.open{grid-template-columns:1fr 1fr}.stepper{grid-template-columns:1fr 1fr 1fr}.grid2,.reconGrid{grid-template-columns:1fr}.canvasBox{height:420px}.top{flex-direction:column}.topActions{justify-content:flex-start}}
+@media(max-width:650px){.app{padding:10px}.quick{grid-template-columns:1fr}.advanced.open{grid-template-columns:1fr}.stepper{grid-template-columns:1fr 1fr}.step small{display:none}.gridEqual,.lensletGrid{grid-template-columns:1fr}.canvasBox{height:360px}.viewStrip{grid-template-columns:repeat(3,1fr)}.takeaway{display:none}}
+
+    .meaningBridge{margin-top:16px;padding:18px;border:1px solid #264657;border-radius:16px;background:linear-gradient(180deg,rgba(12,31,42,.92),rgba(6,18,26,.96))}
+    .meaningBridge h3{margin:0 0 8px;font-size:16px;color:#e8f8ff}.meaningBridge>p{margin:0;color:#abc2ce;font-size:12px;line-height:1.75}
+    .meaningStrip{display:grid;grid-template-columns:repeat(3,1fr);gap:10px;margin-top:14px}.meaningMini{border:1px solid #203c4c;border-radius:12px;padding:8px;background:#06131b}.meaningMini canvas{width:100%;height:140px;display:block;border-radius:8px;background:#02080d}.meaningMini b{display:block;margin-top:6px;font-size:11px;color:#dff8ff}.meaningMini small{display:block;margin-top:2px;color:#7898a9;font-size:10px}
+    .meaningFacts{display:grid;grid-template-columns:repeat(3,1fr);gap:10px;margin-top:14px}.meaningFact{border:1px solid #274455;border-radius:12px;padding:12px;background:rgba(6,20,29,.75)}.meaningFact strong{display:block;color:#62e8ff;font-size:12px;margin-bottom:5px}.meaningFact p{margin:0;color:#a9bfca;font-size:11px;line-height:1.65}.meaningFact.warn strong{color:#ffd26c}
+    .reconBridge{margin-top:14px;display:grid;grid-template-columns:1fr auto 1fr auto 1fr auto 1fr;align-items:stretch;gap:8px}.reconNode{border:1px solid #28495a;border-radius:12px;padding:11px;background:#071821}.reconNode b{display:block;color:#dff8ff;font-size:11px;margin-bottom:4px}.reconNode span{display:block;color:#8faab7;font-size:10px;line-height:1.5}.reconArrow{align-self:center;color:#62e8ff;font-size:18px}.bridgeKey{margin-top:12px;padding:10px 12px;border-left:3px solid #83efb4;background:rgba(131,239,180,.07);color:#cde6d8;font-size:11px;line-height:1.7}
+    .extractControls{display:flex;flex-wrap:wrap;align-items:center;gap:8px;padding:11px;background:#07131c;border-top:1px solid #203746}.extractControls .btn{padding:7px 10px;font-size:11px}.extractControls select{background:#0b1b25;border:1px solid #304b5d;border-radius:8px;padding:6px;color:#dcecf3;font-size:10px}.extractScrub{padding:0 11px 11px;background:#07131c}.extractScrub input{width:100%;accent-color:#62e8ff}.extractStatus{display:flex;justify-content:space-between;gap:8px;color:#9fb8c6;font-size:10px;margin-top:4px}.mappingBar{display:grid;grid-template-columns:1fr auto 1fr auto 1fr;align-items:center;gap:8px;margin-top:12px;padding:11px;border:1px solid #2d4d5c;border-radius:12px;background:#071720}.mappingBar div{min-width:0}.mappingBar small{display:block;font-size:10px;color:#92adbb}.mappingBar b{display:block;margin-top:4px;font-size:12px;color:#e6f7ff}.mappingBar .mappingArrow{font-size:17px;color:#62e8ff}.mappingBar .activeMapping{color:#ffd26c}.extractLegend{display:flex;gap:13px;flex-wrap:wrap;margin-top:8px;font-size:10px;color:#a5bbc6}.legendDot{display:inline-block;width:9px;height:9px;border-radius:50%;margin-right:4px}.sliceGuide{margin-top:12px;padding:12px;border:1px solid #284555;border-radius:12px;background:#07151e}.sliceGuide h3{margin:0 0 5px;font-size:13px}.sliceGuide p{margin:0 0 9px;color:#a7bdc8;font-size:11px;line-height:1.65}.sliceFilmstrip{display:grid;grid-template-columns:repeat(8,minmax(0,1fr));gap:6px}.sliceTile{padding:5px;border:1px solid #284251;border-radius:9px;background:#07131b;color:#a9bdc8;cursor:pointer;text-align:center}.sliceTile.active{border-color:#ffd26c;background:#241d11;color:#ffe2a1}.sliceTile canvas{display:block;width:100%;aspect-ratio:1;image-rendering:pixelated}.sliceTile span{display:block;margin-top:4px;font-size:9px}.orthoGrid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px;margin-top:12px}.orthoPanel{padding:9px;border:1px solid #284251;border-radius:11px;background:#07131b}.orthoPanel b{display:block;color:#dcf4fc;font-size:11px}.orthoPanel small{display:block;color:#90aab7;font-size:9px;margin-top:3px;min-height:27px}.orthoPanel canvas{width:100%;height:180px;display:block;margin-top:6px;background:#02080d;border-radius:7px}.reconSummary{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;margin-top:11px}.reconMetric{padding:10px;border:1px solid #294554;border-radius:10px;background:#07151e}.reconMetric small{display:block;color:#91a9b6;font-size:9px}.reconMetric b{display:block;margin-top:5px;color:#dff8ff;font-size:13px}.artifactNote{margin-top:11px;padding:11px 12px;border-left:3px solid #ffd26c;border-radius:0 9px 9px 0;background:rgba(255,210,108,.07);color:#d8cbb1;font-size:11px;line-height:1.7}.volumeLegend{display:flex;flex-wrap:wrap;gap:11px;padding:0 12px 11px;color:#a7bec9;font-size:10px}
+    @media(max-width:850px){.meaningStrip,.meaningFacts{grid-template-columns:1fr}.reconBridge{grid-template-columns:1fr}.reconArrow{transform:rotate(90deg);justify-self:center}}
+    @media(max-width:700px){.mappingBar{grid-template-columns:1fr}.mappingBar .mappingArrow{transform:rotate(90deg);justify-self:center}.orthoGrid,.reconSummary{grid-template-columns:1fr}.sliceFilmstrip{grid-template-columns:repeat(4,minmax(0,1fr))}}
+.btn:focus-visible,.step:focus-visible,.sliceTile:focus-visible,.anglePicker button:focus-visible,select:focus-visible,input:focus-visible{outline:3px solid rgba(255,210,108,.9);outline-offset:3px}
+.curveWrap canvas{display:block;width:100%;height:100%}.orthoPanel canvas{height:auto;aspect-ratio:330/210}.meaningMini canvas{height:auto;aspect-ratio:260/170}.extractControls .btn{min-height:40px}.volume{cursor:grab}.volume:active{cursor:grabbing}
+.storyMap{display:grid;grid-template-columns:repeat(5,1fr);gap:7px;padding:11px 12px;margin:0 0 14px}.storyNode{min-width:0;padding:9px;border:1px solid #294656;border-radius:10px;background:#07151e}.storyNode b{display:block;color:#dff7ff;font-size:11px}.storyNode span{display:block;margin-top:3px;color:#809aa8;font-size:9px}.storyNode em{display:block;color:var(--cyan);font-size:9px;font-style:normal;margin-bottom:3px}.questionChip{display:inline-flex;align-items:center;gap:6px;margin-bottom:8px;padding:5px 9px;border-radius:999px;background:rgba(98,232,255,.08);border:1px solid rgba(98,232,255,.24);color:#bfeef7;font-size:10px}.compareGrid{display:grid;grid-template-columns:1fr 1fr;gap:10px}.comparePanel{background:#06131b;border:1px solid #294554;border-radius:11px;padding:9px}.comparePanel b{display:block;font-size:11px;color:#dff8ff}.comparePanel small{display:block;color:#8fa8b5;font-size:9px;min-height:28px}.comparePanel canvas{display:block;width:100%;height:210px;margin-top:6px;border-radius:7px;background:#02080d}.methodStrip{display:grid;grid-template-columns:1fr auto 1fr auto 1fr;gap:8px;align-items:center;margin:12px 0}.methodStrip>div{padding:10px;border:1px solid #294554;border-radius:10px;background:#07151e}.methodStrip b{display:block;font-size:11px}.methodStrip span{display:block;color:#8fa8b5;font-size:9px;margin-top:3px}.methodArrow{color:var(--cyan);text-align:center}.truthLegend{margin-top:7px;color:#a7bec9;font-size:10px}.truthLegend i{display:inline-block;width:10px;height:10px;border:1.5px solid #ffe6a3;border-radius:50%;margin-right:5px;vertical-align:-1px}.volume{touch-action:none}
+.selfCheck{margin-top:14px;padding:13px;border:1px solid #2d4e5f;border-radius:12px;background:#071720}.selfCheck h3{margin:0 0 8px;font-size:14px}.selfCheck details{padding:8px 0;border-top:1px solid #223b49}.selfCheck summary{cursor:pointer;color:#dff7ff;font-size:12px;font-weight:700}.selfCheck p{margin:6px 0 0;color:#a9c0ca;font-size:11px}
+@media(max-width:850px){.storyMap{grid-template-columns:1fr 1fr}.compareGrid{grid-template-columns:1fr}.methodStrip{grid-template-columns:1fr}.methodArrow{transform:rotate(90deg)}}
+@media(max-width:650px){.stepper{display:grid;grid-auto-flow:column;grid-auto-columns:minmax(155px,72vw);grid-template-columns:none;overflow-x:auto;scroll-snap-type:x mandatory;padding-bottom:5px}.step{scroll-snap-align:start}.takeaway{display:block;white-space:normal;width:100%;margin-top:7px}.stageHead{display:block}.caption{position:static;margin:8px 0 0}.canvasBox{height:auto;min-height:280px;display:block}.canvasBox canvas{display:block;margin:auto}.viewStrip{display:flex;overflow-x:auto;scroll-snap-type:x mandatory}.viewCard{flex:0 0 42vw;scroll-snap-align:start}.storyMap{grid-template-columns:1fr}.info p,.info li,.stageHead p{font-size:13px}.qHint,.vizSub,.caption{font-size:11px}}
+@media(prefers-reduced-motion:reduce){html{scroll-behavior:auto}*{animation-duration:.01ms!important;animation-iteration-count:1!important;transition-duration:.01ms!important}}
+</style>
+</head>
+<body>
+<div class="app">
+  <header class="top">
+    <div>
+      <div class="eyebrow">Interactive LFM Lab · v0.3.0</div>
+      <h1>一张二维光场原始图，怎样找回三维深度？</h1>
+      <p class="lead">移动同一颗荧光微球，观察它如何被微透镜阵列编码进传感器；再亲手拆出不同视角，利用视差重新对焦。五步走完，你会知道“空间、角度和深度”分别藏在哪里。</p>
+    </div>
+<div class="topActions"><button class="btn primary" id="tourBtn">▶ 快速导览</button><button class="btn" id="advancedBtn">⚙ 高级参数</button><button class="btn" id="resetBtn">↺ 重置</button></div>
+  </header>
+
+  <section class="card quick">
+    <div class="q"><label>样品</label><select id="preset"><option value="one">单颗荧光微球</option><option value="two">同 XY、不同 Z 的两颗微球</option><option value="ladder">三层微球</option><option value="filament">倾斜荧光纤维</option></select></div>
+    <div class="q"><label>整体横向偏移 ΔY <span class="value" id="yOut"></span></label><input id="objY" aria-label="样品整体横向偏移" type="range" min="-0.64" max="0.64" step="0.02" value="0"><div class="qHint">沿样品横向移动；Z 保持不变</div></div>
+    <div class="q"><label>整体轴向偏移 ΔZ <span class="value" id="zOut"></span></label><input id="objZ" aria-label="样品归一化轴向偏移" type="range" min="-0.84" max="0.84" step="0.02" value="0.48"><div class="qHint">归一化深度，无物理单位；主要改变跨视角视差</div></div>
+    <div class="q"><label>Microlens 数量 <span class="value" id="lOut"></span></label><input id="lenslets" type="range" min="7" max="21" step="2" value="11"><div class="qHint">主要改变空间采样数量</div></div>
+    <div class="q"><label>Pixels / microlens <span class="value" id="aOut"></span></label><input id="angular" type="range" min="5" max="11" step="2" value="11"><div class="qHint">主要改变角度采样数量</div></div>
+    <button class="btn" id="scanZBtn">↔ 自动扫 Z</button>
+    <div class="advanced" id="advanced">
+      <div class="advBox"><label>视差强度 <span id="kOut"></span></label><input id="disparity" type="range" min="1.0" max="4.2" step="0.1" value="2.7"></div>
+      <div class="advBox"><label>光斑 σ <span id="sigmaOut"></span></label><input id="sigma" type="range" min="0.35" max="1.10" step="0.05" value="0.55"></div>
+      <div class="advBox"><label>噪声 <span id="noiseOut"></span></label><input id="noise" type="range" min="0" max="0.20" step="0.01" value="0.025"></div>
+      <div class="advBox"><label>背景荧光 <span id="bgOut"></span></label><input id="background" type="range" min="0" max="0.12" step="0.005" value="0.080"></div>
+      <div class="advBox"><label>采样约束</label><div class="switchRow"><button id="modeFree" class="active">独立修改</button><button id="modeBudget">固定 sensor</button></div><div class="qHint" id="budgetNote">适合先分别理解两个参数。</div></div>
+      <div class="advBox"><label>Raw 显示</label><div class="switchRow"><button id="circleOn" class="active">显示圆形 aperture</button><button id="circleOff">只看 detector</button></div><div class="qHint">圆形代表每个 lenslet 后的 pupil / microimage 支持域。</div></div>
+    </div>
+</section>
+
+<section class="card storyMap" aria-label="五步学习路线">
+  <div class="storyNode"><em>先分清坐标</em><b>① 光线怎样被记录</b><span>空间地址 (i,j) + 角度地址 (u,v)</span></div>
+  <div class="storyNode"><em>再看相机原图</em><b>② Raw 为什么满是圆</b><span>圆来自微透镜孔径支持域</span></div>
+  <div class="storyNode"><em>重新整理像素</em><b>③ 得到固定角度视图</b><span>固定 (u,v)，遍历 (i,j)</span></div>
+  <div class="storyNode"><em>比较多个视角</em><b>④ 视差怎样编码 Z</b><span>轨迹斜率随深度变化</span></div>
+  <div class="storyNode"><em>最后反向对齐</em><b>⑤ 重聚焦并堆成 3D</b><span>XY 切片沿 Z 堆叠</span></div>
+</section>
+
+<nav class="stepper" id="stepper">
+    <button class="step active" data-step="0"><span class="n">1</span><strong>先看光线</strong><small>位置与角度到底是谁</small></button>
+    <button class="step" data-step="1"><span class="n">2</span><strong>Raw LF</strong><small>为什么会看到一排排圆</small></button>
+    <button class="step" data-step="2"><span class="n">3</span><strong>Pixel rearrangement</strong><small>把相同角度像素抽出来</small></button>
+    <button class="step" data-step="3"><span class="n">4</span><strong>视差 → Z</strong><small>不同 view 的位移就是深度线索</small></button>
+    <button class="step" data-step="4"><span class="n">5</span><strong>3D 重构</strong><small>把所有深度重新对焦</small></button>
+  </nav>
+
+  <main class="card stage">
+    <section class="stepPage active" data-page="0">
+<div class="questionChip">这一页只回答：相机的一个像素究竟记录了什么？</div><div class="stageHead"><div><h2>① 一条光线需要两个标签：从哪里经过 + 朝哪个方向</h2><p>先不谈重构。microlens 编号告诉你光经过 MLA 的哪个位置；microlens 内的 detector pixel 告诉你它属于哪个角度采样。两者合起来，才描述一条被记录的光线。</p></div><div class="takeaway">记住：lenslet index ≠ Z</div></div>
+      <div class="grid2">
+        <div class="viz"><div class="vizHead"><div><div class="vizTitle">成像几何 · Y–Z 侧视图</div><div class="vizSub">Z 沿水平光轴，Y 沿竖直横向；两个滑块彼此独立</div></div><span class="badge">ray intuition</span></div><div class="canvasBox"><canvas id="optics" width="980" height="520"></canvas><div class="caption">顶部 <b>Y</b> 改变横向位置，<b>Z</b> 改变沿光轴的轴向位置。在参考焦面 Z=0 时，同一物点的不同角度光在 native image plane/MLA 上汇聚到同一位置；离焦后，它们在 MLA 上展开到多个 lenslets。</div></div></div>
+        <aside class="info"><h3>先把两个“位置”分开</h3><div class="key"><span>Lenslet (i,j)</span><span>MLA 平面上的空间采样位置</span><span>Pixel (u,v)</span><span>该 lenslet 内的角度采样</span><span>Object (X,Y,Z)</span><span>样品真实 3D 坐标，不等于上面任何一个索引</span></div><div class="formula">一条采样 ray ≈ ( lenslet i,j ; 内部 pixel u,v )</div><p><span class="why">为什么多个 lenslet 也“看起来像角度”？</span> 对同一个物点追光时，落到不同 lenslet 的 ray 确实方向不同；但在 light-field 的记账方式里，lenslet index 被用作 MLA 平面位置坐标。</p><div class="good">接下来不要靠想象。我们直接看相机真正记录下来的 Raw LF。</div></aside>
+      </div>
+    </section>
+
+    <section class="stepPage" data-page="1">
+<div class="questionChip">这一页只回答：为什么二维 Raw 图会出现一排排圆？</div><div class="stageHead"><div><h2>② 先认识相机真正记录的 Raw LF</h2><p>每个圆形区域对应一个 microlens 后的 microimage / pupil footprint。Raw 图仍是一张二维 sensor 图，但每个 pixel 都能拆成“属于哪个 lenslet”和“位于 lenslet 内哪个角度位置”。</p></div><div class="takeaway">圆 ≠ bead；圆来自 lenslet aperture</div></div>
+      <div class="grid2">
+        <div>
+<div class="viz"><div class="vizHead"><div><div class="vizTitle">模拟 Raw LF 传感器帧</div><div class="vizSub">点击任意一个近圆形微图像，查看内部的传感器像素</div></div><span class="badge">同一份模拟数据</span></div><div class="canvasBox"><canvas id="raw" width="900" height="620" tabindex="0" role="application" aria-label="可点击的模拟 Raw 光场传感器图"></canvas><div class="caption" id="rawCaption">在本教学模拟的弱背景与圆形 pupil mask 下，有效采样域呈近圆形；真实稀疏荧光数据未必处处形成完整亮圆。</div></div></div>
+          <div class="lensletZoom gridEqual">
+            <div class="viz"><div class="vizHead"><div><div class="vizTitle">选中的单个 microlens 放大</div><div class="vizSub" id="lensletLabel">lenslet (—,—)</div></div></div><div class="canvasBox small pixel"><canvas id="lensletZoom" width="430" height="300"></canvas></div></div>
+            <div class="info"><h3>你看到的“圆”是什么？</h3><p>在传统 LFM 中，每个 lenslet 把目标物镜后孔径 / 可接受角度范围映射到它下面的一小块 sensor，因此常出现圆形或近圆形 microimage 支持域。</p><p>在本模拟中，我们用圆形 pupil mask + 弱背景荧光让这个结构明确可见。真正的 bead 信号叠加在这些圆形 microimages 上。</p><div class="warn">注意：圆形边界是教学上可视化的 aperture footprint；真实实验还会受衍射、vignetting、lenslet 填充因子、像差等影响。</div></div>
+          </div>
+        </div>
+        <aside class="info"><h3>现在只观察三个现象</h3><ol><li>先拖 Y：整套信号在空间上平移，但各个 view 之间的视差规律基本不变。</li><li>再把 Z 从 0 拉开：同一 bead 开始跨更多 lenslets，不同角度 view 的相对位移增大。</li><li>改变 pixels/microlens：每个圆内部的角度采样变密，但不是“多了更多 Z 层”。</li></ol><div class="miniStats"><div class="stat"><b id="statL">—</b><small>lenslets / row</small></div><div class="stat"><b id="statA">—</b><small>pixels / lenslet</small></div><div class="stat"><b id="statViews">—</b><small>valid angular views</small></div></div><p id="rawHover">把鼠标移到 Raw LF 上，我会告诉你该 sensor pixel 属于哪个 lenslet、以及 lenslet 内的哪个 pixel。</p></aside>
+      </div>
+    </section>
+
+    <section class="stepPage" data-page="2">
+<div class="questionChip">这一页只回答：怎样从 Raw 中取出“一张固定观察方向的图”？</div><div class="stageHead"><div><h2>③ Pixel rearrangement：重新分拣同一批 sensor pixels</h2><p>选择一个 lenslet 内部位置 (u,v)，再从所有 microlenses 中取出相同相对位置的 pixel，按 lenslet 空间位置排成一张 angular view。没有生成新信息，也还没有开始重构。</p></div><div class="takeaway">固定 (u,v)，遍历全部 (i,j)</div></div>
+      <div class="gridEqual">
+<div class="viz"><div class="vizHead"><div><div class="vizTitle">Raw LF：固定角度索引 (u<sub>idx</sub>,v<sub>idx</sub>)，逐个访问微透镜</div><div class="vizSub">金色 = 当前微透镜；青色 = 已经送到右侧的像素</div></div><span class="badge" id="extractCounter">0 / 0</span></div><div class="canvasBox medium"><canvas id="rawRearrange" width="760" height="510" role="img" aria-label="Raw 到角度视图的逐像素重排过程"></canvas><div class="caption">金框圈出<b>当前微透镜</b>，金点圈出其中固定的角度索引；右侧同一个空间位置同时亮起。</div></div><div class="progressBar"><i id="rearrangeProgress"></i></div><div class="extractControls"><button class="btn primary" id="rearrangePlay">▶ 慢速播放</button><button class="btn" id="rearrangePrev">← 上一个</button><button class="btn" id="rearrangeNext">下一个 →</button><button class="btn" id="rearrangeRow">填完这一行</button><button class="btn" id="rearrangeAll">显示完整 view</button><button class="btn" id="rearrangeReset">↺ 清空</button><label style="font-size:10px;color:#9fb8c6">速度 <select id="rearrangeSpeed" aria-label="像素抽取播放速度"><option value="620">很慢</option><option value="300" selected>慢速</option><option value="125">较快</option></select></label></div><div class="extractScrub"><input id="rearrangeSeek" aria-label="已抽取像素进度" type="range" min="0" max="121" value="0" step="1"><div class="extractStatus" aria-live="polite"><span id="extractExplain">先点“下一个”只看一次映射，再填完一行，最后观察整张 view。</span><span id="extractValue">pixel = —</span></div></div></div>
+        <div>
+          <div class="viz"><div class="vizHead"><div><div class="vizTitle">右侧输出：同角度的整幅二维视图</div><div class="vizSub" id="viewLabel">view (u,v)</div></div><span class="badge">一个格子 = 一个 lenslet</span></div><div class="canvasBox medium"><canvas id="view" width="620" height="510"></canvas><div class="caption">输出图的列 i、行 j 来自 lenslet 的空间位置；金框是<b>刚刚填入</b>的输出 pixel。</div></div></div>
+          <div class="info" style="margin-top:12px"><h3>点一个角度</h3><div class="anglePicker" id="anglePicker"></div><div class="formula">Raw[j·A+v, i·A+u] ↔ View<sub>u,v</sub>[j,i]</div></div>
+        </div>
+      </div>
+      <div class="mappingBar"><div><small>① 当前访问的 microlens</small><b id="mappingLens" class="activeMapping">lenslet (i=0, j=0)</b></div><span class="mappingArrow">→</span><div><small>② 抽取固定角度的 Raw pixel</small><b id="mappingRaw">Raw[y, x]</b></div><span class="mappingArrow">→</span><div><small>③ 放回对应空间位置</small><b id="mappingView">View[j, i]</b></div></div><div class="extractLegend"><span><i class="legendDot" style="background:#ffd26c"></i>当前正在看的像素</span><span><i class="legendDot" style="background:#62e8ff"></i>已经填入输出</span><span><i class="legendDot" style="background:#627988"></i>还没有抽取</span></div>
+      <div class="meaningBridge">
+        <h3>这张 rearranged image 到底代表什么？</h3>
+        <p><b>它不是某一个 microlens 的图，也不是某一个 Z 平面。</b>固定 lenslet 内同一个 (u,v)，等价于固定一个观察方向；把所有 lenslets 的这个像素按 (i,j) 排回来，就得到“整个视野从这个方向看到的一张低分辨率 2D 透视图”。可以把它想成一个虚拟小相机 / sub-aperture view。</p>
+        <div class="meaningStrip" id="meaningViewStrip"></div>
+        <div class="meaningFacts">
+          <div class="meaningFact"><strong>一张 view 表示什么？</strong><p>固定一个角度 (u,v)，横纵像素来自不同 lenslet 的空间位置 (i,j)。所以它看起来像一张普通 2D 图像，只是观察方向不同。</p></div>
+          <div class="meaningFact warn"><strong>一张 view 不能直接给出 3D</strong><p>单独一张 view 主要是一个二维投影；真正的深度信息存在于“同一结构在不同 views 中移动了多少”。</p></div>
+          <div class="meaningFact"><strong>所有 views 合起来有什么？</strong><p>它们仍然是同一份 4D 光场，只是重新参数化。不同角度之间的 depth-dependent disparity 就是后续 refocus / depth estimation 的依据。</p></div>
+        </div>
+        <div class="reconBridge">
+          <div class="reconNode"><b>① 多张 sub-aperture views</b><span>同一场景，从多个角度看</span></div><div class="reconArrow">→</div>
+          <div class="reconNode"><b>② 假设一个候选 Z</b><span>这个深度应该产生多大的视差？</span></div><div class="reconArrow">→</div>
+          <div class="reconNode"><b>③ 反向 shift 各 view</b><span>按该 Z 抵消预计的视差</span></div><div class="reconArrow">→</div>
+          <div class="reconNode"><b>④ 对齐并相加</b><span>若 Z 正确，同一结构会重合并变清晰</span></div>
+        </div>
+        <div class="bridgeKey"><b>最关键：</b>Pixel rearrangement 本身没有增加或丢失有效信息，它只是把 Raw LF 从“按 microlens 打包”改成“按观察角度分组”。当前网页的 shift-and-sum 重构直接使用这些 views；真实高分辨率 LFM 也可以不显式 rearrange，而直接用 Raw LF + depth-dependent PSF 做 3D deconvolution。</div>
+      </div>
+    </section>
+
+    <section class="stepPage" data-page="3">
+<div class="questionChip">这一页只回答：一张 view 不是深度，为什么多张 views 却能推断深度？</div><div class="stageHead"><div><h2>④ 深度写在“不同视角之间的相对位移”里</h2><p>下面 5 张图都由同一 Raw LF rearrange 得到：固定 u、改变 v。同一结构随观察角度发生系统性位移；它在多张 views 中的移动规律，而不是某一张 view 本身，携带 Z 信息。</p></div><div class="takeaway">angle 数 ≠ Z 数；Z 来自轨迹斜率</div></div>
+      <div class="viewStrip" id="viewStrip"></div>
+      <div class="grid2" style="margin-top:14px">
+<div class="viz"><div class="vizHead"><div><div class="vizTitle">固定 X 的 y–v 极平面图（EPI）</div><div class="vizSub">固定中心 u 与中心 X 列；纵轴 = 归一化观察角度 ṽ，横轴 = Y 位置</div></div><span class="badge">斜率编码深度</span></div><div class="canvasBox medium"><canvas id="epi" width="800" height="430" role="img" aria-label="固定 X 列的 y-v 极平面图"></canvas><div class="caption">接近参考焦面时轨迹接近竖直；离焦越远，轨迹越倾斜。<b>斜率大小与 Z 有关</b>。</div></div></div>
+<aside class="info"><h3>两只眼睛就足够理解</h3><p>两只眼睛只有 2 个角度，但可以判断连续距离；因为深度不是“一个 view 对应一个 Z”，而是由跨视角视差推断。</p><div class="formula">y(v<sub>idx</sub>) ≈ y₀ + k · z · ṽ，&nbsp; ṽ = (v<sub>idx</sub> − v<sub>center</sub>) / v<sub>center</sub></div><p>这里 v<sub>idx</sub> 是传感器内的离散角度索引，ṽ 才是用于几何模型的归一化角度。更多角度采样让轨迹更密、更稳，并不直接规定可重构的 Z 层数。</p><div class="good">现在进入最后一步：假设一个候选 Z，把所有 views 反向移回去。合适的 Z 会让对应深度的结构重新对齐。</div></aside>
+      </div>
+    </section>
+
+    <section class="stepPage" data-page="4">
+<div class="questionChip">这一页只回答：怎样把视差变成一组可查看的深度切片？</div><div class="stageHead"><div><h2>⑤ 假设一个 Z，反向抵消该深度应有的视差</h2><p>对每个候选 Z，把全部 views 按预测视差反向 shift 并相加。候选 Z 合适时，同一结构更容易重合；依次尝试多个 Z，就得到一组 XY 重聚焦切片。</p></div><div class="takeaway">同一 Raw → focal stack → 3D volume</div></div><div class="methodStrip"><div><b>① 输入：同一组 angular views</b><span>每张图观察方向不同</span></div><span class="methodArrow">→</span><div><b>② 候选 Z 决定反向位移量</b><span>不是把某个角度直接当成 Z</span></div><span class="methodArrow">→</span><div><b>③ 对齐求和得到一张 XY 切片</b><span>扫描多个 Z 后沿深度堆叠</span></div></div>
+      <div class="depthControls"><label for="reconDepth" style="font-size:11px;color:#a8bdc8">候选归一化深度 Z（无物理单位）</label><input id="reconDepth" type="range" min="0" max="30" step="1" value="8"><span class="depthVal" id="reconDepthOut" aria-live="polite">z = —</span><button class="btn" id="focusScan">▶ 逐层扫描</button></div>
+      <div class="sliceGuide"><h3>先比较当前候选深度与全局清晰峰</h3><p>单颗微球时，分数峰值通常接近其真实深度；多结构样品可能同时包含多个深度，因此全局峰值只代表最占优势的结构，不是深度图。</p><div class="compareGrid"><div class="comparePanel"><b id="compareCurrentLabel">当前候选 Z</b><small>拖动上方滑块，观察结构何时更集中</small><canvas id="compareCurrent" width="430" height="260" role="img" aria-label="当前候选深度的重聚焦 XY 切片"></canvas></div><div class="comparePanel"><b id="comparePeakLabel">全局清晰峰</b><small>启发式对齐分数的最大值，不是定量重构</small><canvas id="comparePeak" width="430" height="260" role="img" aria-label="全局清晰分数峰值处的重聚焦 XY 切片"></canvas></div></div></div>
+      <div class="reconGrid">
+        <div>
+          <div class="viz"><div class="vizHead"><div><div class="vizTitle">① 当前这一层：XY 图像</div><div class="vizSub">固定候选 Z；将所有 angular views 反向 shift 并求和</div></div><span class="badge" id="currentSliceBadge">第 — / 31 层</span></div><div class="canvasBox medium"><canvas id="refocus" width="720" height="500"></canvas><div class="caption">这只是一张固定 Z 的 <b>XY 切片</b>。只有和其他深度切片合在一起才构成 volume。</div></div></div>
+          <div class="viz" style="margin-top:12px"><div class="vizHead"><div><div class="vizTitle">启发式全局对齐分数（非深度图）</div><div class="vizSub">0.65 × 最大值 + 0.35 × RMS；峰值更偏向最亮、最占优势的结构</div></div></div><div class="curveWrap"><canvas id="focusCurve" width="900" height="180" role="img" aria-label="候选深度对应的全局对齐分数曲线"></canvas></div></div>
+        </div>
+        <div class="viz"><div class="vizHead"><div><div class="vizTitle">② 许多 XY 切片沿 Z 堆叠 = 教学重聚焦体</div><div class="vizSub">每个半透明平面都是 shift-and-sum 得到的 XY 切片；可拖动或用方向键旋转</div></div><span class="badge">31 张计算切片</span></div><div class="canvasBox"><canvas id="volume" class="volume" width="680" height="620" tabindex="0" role="application" aria-label="可拖动旋转的三维重聚焦切片堆栈"></canvas><div class="caption">金框平面对应左侧当前 XY 切片；<b>Z 是切片之间的堆叠方向</b>，不是平面内的 Y。</div></div><div class="volumeLegend"><span><i class="legendDot" style="background:#ffd26c"></i>当前选中的 Z 平面</span><span><i class="legendDot" style="background:#62e8ff"></i>shift-and-sum 重聚焦信号</span><span>拖动或方向键可改变视角</span></div></div>
+      </div>
+      <div class="sliceGuide"><h3>③ 把 focal stack 摊开看：一张图对应一个候选 Z</h3><p>点击任意层，当前 XY 图、三维金色平面和下面两个含 Z 的最大强度投影会同步变化。</p><div class="sliceFilmstrip" id="sliceFilmstrip"></div></div>
+      <div class="orthoGrid"><div class="orthoPanel"><b>XY 最大强度投影</b><small>沿 Z 取最大值；不是单独一张 XY 切片。</small><canvas id="orthoXY" width="330" height="210" role="img" aria-label="XY 最大强度投影"></canvas></div><div class="orthoPanel"><b>XZ 最大强度投影</b><small>沿 Y 取最大值；横轴 X，纵轴 Z。</small><canvas id="orthoXZ" width="330" height="210" role="img" aria-label="XZ 最大强度投影"></canvas></div><div class="orthoPanel"><b>YZ 最大强度投影</b><small>沿 X 取最大值；横轴 Y，纵轴 Z。</small><canvas id="orthoYZ" width="330" height="210" role="img" aria-label="YZ 最大强度投影"></canvas></div></div><div class="truthLegend"><i></i>细圆圈 = 模拟样品的 ground truth 参考位置；彩色信号 = shift-and-sum 结果。真值标记不参与重构。</div>
+      <div class="reconSummary"><div class="reconMetric"><small>当前正在查看的 Z 切片</small><b id="summaryCurrent">—</b></div><div class="reconMetric"><small>全局 focus score 最大的 Z</small><b id="summaryPeak">—</b></div><div class="reconMetric"><small>volume 的数据维度</small><b id="summaryDims">—</b></div></div>
+      <div class="artifactNote"><b>为什么一个 bead 在 XZ / YZ 里有时像“一串”？</b>当前使用的是 shift-and-sum focal stack，不是完整 3D 反卷积。附近多个 Z 平面都会保留部分同一 bead 的信号，所以它会沿轴向拉长；这反映有限轴向分辨率，不代表样品里真的有一串 beads。焦点附近最亮的位置才是深度判断的主要依据。</div>
+      <div class="info" style="margin-top:14px"><h3>最后把整条链串起来</h3><div class="formula">3D object → angular-dependent views → Raw microimage array → pixel rearrangement → shift/refocus across candidate Z → focal stack</div><p>这里得到的是可解释的数字重聚焦堆栈。它能展示角度信息如何变成深度线索，但不等同于真实仪器标定后的定量三维反卷积结果；后者通常还需要 depth-dependent wave-optics PSF 与迭代求解。</p></div>
+      <div class="selfCheck"><h3>三道自检：你已经抓住核心了吗？</h3><details><summary>微透镜编号 (i,j) 是不是 Z？</summary><p>不是。它表示 MLA 平面上的空间采样位置；深度来自多个角度视图之间的视差规律。</p></details><details><summary>一张 angular view 能不能直接给出完整 3D？</summary><p>不能。它是一张固定观察方向的低分辨率二维视图；需要比较多个视角或使用完整 Raw 与成像模型。</p></details><details><summary>每个微透镜内的角度像素数，是否等于可重构的 Z 层数？</summary><p>不等于。角度采样影响视差估计的密度和稳定性；候选 Z 层数由重聚焦采样策略决定。</p></details></div>
+    </section>
+  </main>
+  <div class="footer">Educational simulator v0.3.0 · Raw、逐像素重排、数字重聚焦堆栈与三个最大强度投影均来自同一 simulation state。当前结果是 shift-and-sum 教学模型，并非 wave-optics 3D deconvolution。</div><output id="diagnostics" hidden></output>
+</div>
+<div class="tourTip" id="tourTip"><span id="tourText"></span><button id="tourNext">下一步 →</button></div>
+<script>
+(()=>{
+const $=id=>document.getElementById(id);
+const els={preset:$('preset'),objY:$('objY'),objZ:$('objZ'),lenslets:$('lenslets'),angular:$('angular'),disparity:$('disparity'),sigma:$('sigma'),noise:$('noise'),background:$('background'),yOut:$('yOut'),zOut:$('zOut'),lOut:$('lOut'),aOut:$('aOut'),kOut:$('kOut'),sigmaOut:$('sigmaOut'),noiseOut:$('noiseOut'),bgOut:$('bgOut'),advanced:$('advanced'),advancedBtn:$('advancedBtn'),resetBtn:$('resetBtn'),scanZBtn:$('scanZBtn'),modeFree:$('modeFree'),modeBudget:$('modeBudget'),budgetNote:$('budgetNote'),circleOn:$('circleOn'),circleOff:$('circleOff'),
+optics:$('optics'),raw:$('raw'),lensletZoom:$('lensletZoom'),lensletLabel:$('lensletLabel'),statL:$('statL'),statA:$('statA'),statViews:$('statViews'),rawHover:$('rawHover'),rawRearrange:$('rawRearrange'),view:$('view'),viewLabel:$('viewLabel'),anglePicker:$('anglePicker'),rearrangePlay:$('rearrangePlay'),rearrangePrev:$('rearrangePrev'),rearrangeNext:$('rearrangeNext'),rearrangeRow:$('rearrangeRow'),rearrangeAll:$('rearrangeAll'),rearrangeReset:$('rearrangeReset'),rearrangeSpeed:$('rearrangeSpeed'),rearrangeSeek:$('rearrangeSeek'),rearrangeProgress:$('rearrangeProgress'),extractCounter:$('extractCounter'),extractExplain:$('extractExplain'),extractValue:$('extractValue'),mappingLens:$('mappingLens'),mappingRaw:$('mappingRaw'),mappingView:$('mappingView'),viewStrip:$('viewStrip'),epi:$('epi'),reconDepth:$('reconDepth'),reconDepthOut:$('reconDepthOut'),focusScan:$('focusScan'),refocus:$('refocus'),focusCurve:$('focusCurve'),volume:$('volume'),currentSliceBadge:$('currentSliceBadge'),sliceFilmstrip:$('sliceFilmstrip'),compareCurrent:$('compareCurrent'),comparePeak:$('comparePeak'),compareCurrentLabel:$('compareCurrentLabel'),comparePeakLabel:$('comparePeakLabel'),orthoXY:$('orthoXY'),orthoXZ:$('orthoXZ'),orthoYZ:$('orthoYZ'),summaryCurrent:$('summaryCurrent'),summaryPeak:$('summaryPeak'),summaryDims:$('summaryDims'),tourBtn:$('tourBtn'),tourTip:$('tourTip'),tourText:$('tourText'),tourNext:$('tourNext')};
+const clamp=(v,a,b)=>Math.max(a,Math.min(b,v));
+const state={step:0,mode:'free',fixedSensor:121,showCircles:true,selectedU:5,selectedV:5,selectedLensI:5,selectedLensJ:5,objects:[],views:null,raw:null,transmission:null,recon:null,zVals:null,focusScore:null,rawGeom:null,rearrangeAnim:false,rearrangeCount:0,rearrangeTimer:null,zAnim:false,focusAnim:false,focusTimer:null,rotX:-0.34,rotY:0.72,drag:false,lastMouse:null,seed:9231,tourIndex:-1,reconDirty:true};
+function normIdx(i,n){return n<=1?0:(i-(n-1)/2)/((n-1)/2)}
+function seeded(seed){let x=seed|0;return()=>{x^=x<<13;x^=x>>>17;x^=x<<5;return((x>>>0)%100000)/100000}}
+function params(){return{L:+els.lenslets.value,A:+els.angular.value,y:+els.objY.value,z:+els.objZ.value,k:+els.disparity.value,sigma:+els.sigma.value,noise:+els.noise.value,bg:+els.background.value,RZ:31,preset:els.preset.value}}
+function pupilWeight(au,av,A){const u=normIdx(au,A),v=normIdx(av,A),r=Math.sqrt(u*u+v*v);if(r>1.02)return 0;return Math.pow(Math.max(0,1-r*r),.22)*(0.86+0.14*Math.cos(Math.min(1,r)*Math.PI/2));}
+function gaussian(dx,dy,s){return Math.exp(-(dx*dx+dy*dy)/(2*s*s))}
+function objectsFromPreset(p){
+  const z=p.z,y0=p.y;
+  if(p.preset==='one')return[{x:0,y:y0,z,intensity:1}];
+  if(p.preset==='two'){const zz=Math.max(.20,Math.abs(z));return[{x:0,y:y0,z:-zz,intensity:.85},{x:0,y:y0,z:zz,intensity:1}];}
+  if(p.preset==='ladder')return[{x:-.28,y:clamp(.14+y0,-.86,.86),z:-.62,intensity:.82},{x:.18,y:clamp(-.18+y0,-.86,.86),z:0,intensity:.75},{x:.12,y:clamp(.27+y0,-.86,.86),z:.66,intensity:1}];
+  const out=[];for(let n=0;n<17;n++){const t=n/16;out.push({x:-.62+1.24*t,y:clamp(-.32+.64*t+y0,-.90,.90),z:-.74+1.48*t,intensity:.50+.42*Math.sin(Math.PI*t)});}return out;
+}
+function simulate(){
+  const p=params(),{L,A}=p;state.objects=objectsFromPreset(p);
+  const trans=new Float32Array(A*A);let valid=0;for(let av=0;av<A;av++)for(let au=0;au<A;au++){const w=pupilWeight(au,av,A);trans[av*A+au]=w;if(w>.05)valid++;}state.transmission=trans;
+  const views=Array.from({length:A*A},()=>new Float32Array(L*L));const scale=(L-1)/2;
+  const rndBg=seeded(1009+L*71+A*307);
+  const spatialBg=new Float32Array(L*L);for(let j=0;j<L;j++)for(let i=0;i<L;i++){const nx=(i-scale)/Math.max(1,scale),ny=(j-scale)/Math.max(1,scale);const tissue=.60+.32*Math.exp(-(nx*nx+ny*ny)/.75)+.08*(rndBg()-.5);spatialBg[j*L+i]=p.bg*tissue;}
+  for(let av=0;av<A;av++){const v=normIdx(av,A);for(let au=0;au<A;au++){const u=normIdx(au,A),w=trans[av*A+au],arr=views[av*A+au];if(w<=0)continue;for(let q=0;q<arr.length;q++)arr[q]=spatialBg[q]*w;
+      for(const o of state.objects){const cx=(o.x+1)*scale+p.k*o.z*u,cy=(o.y+1)*scale+p.k*o.z*v;const sig=p.sigma*(1+.18*Math.abs(o.z));const rad=Math.ceil(3.3*sig);for(let yy=Math.floor(cy)-rad;yy<=Math.floor(cy)+rad;yy++){if(yy<0||yy>=L)continue;for(let xx=Math.floor(cx)-rad;xx<=Math.floor(cx)+rad;xx++){if(xx<0||xx>=L)continue;arr[yy*L+xx]+=o.intensity*w*gaussian(xx-cx,yy-cy,sig);}}}
+    }}
+  let mx=0;for(const a of views)for(const v of a)mx=Math.max(mx,v);mx=mx||1;for(const a of views)for(let i=0;i<a.length;i++)a[i]/=mx;
+  const rnd=seeded(state.seed+L*101+A*1009);if(p.noise>0){for(const a of views)for(let i=0;i<a.length;i++){const val=a[i],shot=(rnd()+rnd()+rnd()+rnd()-2)*p.noise*Math.sqrt(Math.max(.02,val)),read=(rnd()+rnd()-1)*p.noise*.22;a[i]=clamp(val+shot+read,0,1.2)}}
+  const S=L*A,raw=new Float32Array(S*S);for(let j=0;j<L;j++)for(let i=0;i<L;i++)for(let av=0;av<A;av++)for(let au=0;au<A;au++)raw[(j*A+av)*S+(i*A+au)]=views[av*A+au][j*L+i];
+  state.views=views;state.raw=raw;state.reconDirty=true;state.selectedU=clamp(state.selectedU,0,A-1);state.selectedV=clamp(state.selectedV,0,A-1);if(trans[state.selectedV*A+state.selectedU]<=.05)state.selectedU=state.selectedV=Math.floor(A/2);state.selectedLensI=clamp(state.selectedLensI,0,L-1);state.selectedLensJ=clamp(state.selectedLensJ,0,L-1);state.rearrangeCount=clamp(state.rearrangeCount,0,L*L);document.getElementById('diagnostics').value=JSON.stringify(rawViewDiagnostics(p));if(state.step===4)ensureRecon();renderAll();
+}
+function sampleBilinear(arr,L,x,y){if(x<0||y<0||x>L-1||y>L-1)return 0;const x0=Math.floor(x),y0=Math.floor(y),x1=Math.min(L-1,x0+1),y1=Math.min(L-1,y0+1),fx=x-x0,fy=y-y0;return arr[y0*L+x0]*(1-fx)*(1-fy)+arr[y0*L+x1]*fx*(1-fy)+arr[y1*L+x0]*(1-fx)*fy+arr[y1*L+x1]*fx*fy}
+function rawViewDiagnostics(p=params()){const S=p.L*p.A;let maxRawViewError=0;for(let j=0;j<p.L;j++)for(let i=0;i<p.L;i++)for(let v=0;v<p.A;v++)for(let u=0;u<p.A;u++)maxRawViewError=Math.max(maxRawViewError,Math.abs(state.raw[(j*p.A+v)*S+(i*p.A+u)]-state.views[v*p.A+u][j*p.L+i]));return{version:'0.3.0',maxRawViewError,dimensions:[p.L,p.L,p.RZ],validViews:Array.from(state.transmission).filter(w=>w>.05).length}}
+function reconstruct(views,p){const {L,A,RZ}=p,zVals=new Float32Array(RZ),vol=new Array(RZ),score=new Float32Array(RZ);for(let zi=0;zi<RZ;zi++){const z=-1+2*zi/(RZ-1);zVals[zi]=z;const sl=new Float32Array(L*L);let wsum=0;for(let av=0;av<A;av++){const v=normIdx(av,A);for(let au=0;au<A;au++){const u=normIdx(au,A),w=state.transmission[av*A+au];if(w<=.05)continue;const arr=views[av*A+au];for(let y=0;y<L;y++)for(let x=0;x<L;x++)sl[y*L+x]+=sampleBilinear(arr,L,x+p.k*z*u,y+p.k*z*v)/Math.max(.22,w);wsum+=1;}}for(let i=0;i<sl.length;i++)sl[i]/=Math.max(1,wsum);vol[zi]=sl;}
+  const mean=new Float32Array(L*L);for(const sl of vol)for(let i=0;i<sl.length;i++)mean[i]+=sl[i]/RZ;let globalMax=0;for(let zi=0;zi<RZ;zi++){const sl=vol[zi];let max=0,sum2=0;for(let i=0;i<sl.length;i++){sl[i]=Math.max(0,sl[i]-.68*mean[i]);max=Math.max(max,sl[i]);sum2+=sl[i]*sl[i];globalMax=Math.max(globalMax,sl[i]);}score[zi]=.65*max+.35*Math.sqrt(sum2/sl.length);}globalMax=globalMax||1;let sm=0;for(let zi=0;zi<RZ;zi++){for(let i=0;i<vol[zi].length;i++)vol[zi][i]/=globalMax;sm=Math.max(sm,score[zi]);}for(let i=0;i<RZ;i++)score[i]/=Math.max(1e-6,sm);state.zVals=zVals;state.focusScore=score;return vol}
+function ensureRecon(){if(!state.reconDirty&&state.recon)return;state.recon=reconstruct(state.views,params());state.reconDirty=false;}
+function colorMap(v){v=clamp(v,0,1);const a=Math.pow(v,.67),r=Math.round(255*clamp(1.45*a-.08,0,1)),g=Math.round(255*clamp(1.8*a-.15,0,1)),b=Math.round(255*clamp(1.15-.88*a,0,1));return[r,g,b]}
+function drawData(canvas,data,w,h,opt={}){const ctx=canvas.getContext('2d'),W=canvas.width,H=canvas.height;ctx.fillStyle='#02070b';ctx.fillRect(0,0,W,H);const off=document.createElement('canvas');off.width=w;off.height=h;const oc=off.getContext('2d'),img=oc.createImageData(w,h);let mx=opt.fixedMax||0;if(!mx)for(const v of data)mx=Math.max(mx,v);mx=mx||1;for(let i=0;i<data.length;i++){const [r,g,b]=colorMap(data[i]/mx);img.data[i*4]=r;img.data[i*4+1]=g;img.data[i*4+2]=b;img.data[i*4+3]=255}oc.putImageData(img,0,0);const scale=Math.min((W-16)/w,(H-16)/h),dw=w*scale,dh=h*scale,dx=(W-dw)/2,dy=(H-dh)/2;ctx.imageSmoothingEnabled=opt.smooth!==false;ctx.drawImage(off,dx,dy,dw,dh);return{dx,dy,dw,dh,scale}}
+function drawCircleOverlays(ctx,g,L,A,selected=null){if(!state.showCircles)return;const r=A*g.scale*.47;ctx.lineWidth=Math.max(.55,g.scale*.06);for(let j=0;j<L;j++)for(let i=0;i<L;i++){const cx=g.dx+(i*A+A/2)*g.scale,cy=g.dy+(j*A+A/2)*g.scale;ctx.strokeStyle=(selected&&i===selected.i&&j===selected.j)?'rgba(255,210,108,.95)':'rgba(185,230,245,.18)';ctx.lineWidth=(selected&&i===selected.i&&j===selected.j)?Math.max(1.4,g.scale*.14):Math.max(.55,g.scale*.06);ctx.beginPath();ctx.arc(cx,cy,r,0,Math.PI*2);ctx.stroke();}}
+function renderOptics(){
+  const c=els.optics,ctx=c.getContext('2d'),W=c.width,H=c.height,p=params();
+  ctx.fillStyle='#02080d';ctx.fillRect(0,0,W,H);ctx.font='12px sans-serif';ctx.textAlign='center';ctx.fillStyle='#8ea8b7';
+  ctx.fillText('3D sample',102,34);ctx.fillText('等效显微成像光学',W*.39,34);ctx.fillText('native image plane + MLA',W*.75,34);ctx.fillText('sensor',W*.92,34);
+
+  // Coordinate convention for this Y–Z side view: Z is horizontal (optical axis), +Y is upward.
+  const xObjRef=112,xLens=W*.39,xMLA=W*.75,xSen=W*.92,mid=H*.51;
+  const zScale=58,yScale=74,pitch=22,apMax=65;
+  ctx.strokeStyle='rgba(125,166,190,.28)';ctx.setLineDash([5,5]);ctx.beginPath();ctx.moveTo(34,mid);ctx.lineTo(W-25,mid);ctx.stroke();ctx.setLineDash([]);
+
+  // Native object plane Z=0 and explicit axes.
+  ctx.strokeStyle='rgba(255,210,108,.36)';ctx.setLineDash([4,5]);ctx.beginPath();ctx.moveTo(xObjRef,mid-102);ctx.lineTo(xObjRef,mid+102);ctx.stroke();ctx.setLineDash([]);ctx.fillStyle='#d3b86f';ctx.font='10px sans-serif';ctx.fillText('Z = 0 参考物面',xObjRef,mid+119);
+  ctx.strokeStyle='#ffd26c';ctx.fillStyle='#ffd26c';ctx.lineWidth=1.8;ctx.beginPath();ctx.moveTo(48,mid+145);ctx.lineTo(162,mid+145);ctx.stroke();ctx.beginPath();ctx.moveTo(162,mid+145);ctx.lineTo(153,mid+140);ctx.lineTo(153,mid+150);ctx.closePath();ctx.fill();ctx.font='11px sans-serif';ctx.fillText('Z+（沿光轴）',105,mid+165);
+  ctx.strokeStyle='#83efb4';ctx.fillStyle='#83efb4';ctx.beginPath();ctx.moveTo(48,mid+60);ctx.lineTo(48,mid-48);ctx.stroke();ctx.beginPath();ctx.moveTo(48,mid-48);ctx.lineTo(43,mid-39);ctx.lineTo(53,mid-39);ctx.closePath();ctx.fill();ctx.save();ctx.translate(31,mid+8);ctx.rotate(-Math.PI/2);ctx.fillText('Y+（横向）',0,0);ctx.restore();
+
+  // Equivalent thin lens chosen so the native object plane Z=0 is conjugate to the MLA plane.
+  const s0=xLens-xObjRef,sp=xMLA-xLens,f=1/(1/s0+1/sp);
+  ctx.strokeStyle='#5d8195';ctx.lineWidth=4;ctx.beginPath();ctx.ellipse(xLens,mid,15,82,0,0,Math.PI*2);ctx.stroke();
+
+  // Conventional LFM: MLA sits at the microscope native image plane.
+  ctx.strokeStyle='#50788f';ctx.lineWidth=1.2;ctx.beginPath();ctx.moveTo(xMLA,mid-106);ctx.lineTo(xMLA,mid+106);ctx.stroke();
+  ctx.fillStyle='#233c4b';for(let n=-4;n<=4;n++){const yy=mid+n*pitch;ctx.beginPath();ctx.ellipse(xMLA,yy,6.5,9.0,0,0,Math.PI*2);ctx.fill();}
+  ctx.strokeStyle='#456276';ctx.lineWidth=2;ctx.beginPath();ctx.moveTo(xSen,mid-108);ctx.lineTo(xSen,mid+108);ctx.stroke();
+
+  // Manipulated reference bead: Y changes only lateral coordinate, Z only axial coordinate.
+  const xBead=xObjRef+p.z*zScale,yBead=mid-p.y*yScale;
+  const gr=ctx.createRadialGradient(xBead,yBead,0,xBead,yBead,17);gr.addColorStop(0,'#fff9c8');gr.addColorStop(.25,'#62e8ff');gr.addColorStop(1,'rgba(98,232,255,0)');ctx.fillStyle=gr;ctx.beginPath();ctx.arc(xBead,yBead,17,0,Math.PI*2);ctx.fill();
+  ctx.fillStyle='#dff8ff';ctx.textAlign='left';ctx.font='11px sans-serif';ctx.fillText(`Y=${p.y.toFixed(2)}, Z=${p.z.toFixed(2)}`,xBead+18,yBead-11);
+
+  // Paraxial ray trace: propagate -> thin lens -> propagate to MLA.
+  // Then each microlens maps incoming angle to a sensor position at its back focal plane.
+  const hs=[-apMax,-apMax*.66,-apMax*.33,0,apMax*.33,apMax*.66,apMax];
+  const thetaRefMax=apMax/sp;
+  for(let t=0;t<hs.length;t++){
+    const h=hs[t],yL=mid+h,sObj=xLens-xBead;
+    const thetaIn=(yL-yBead)/Math.max(80,sObj);
+    const thetaOut=thetaIn-(yL-mid)/f;
+    const yM=yL+(xMLA-xLens)*thetaOut;
+    const lensN=clamp(Math.round((yM-mid)/pitch),-4,4),yC=mid+lensN*pitch;
+    const angularOffset=clamp(thetaOut/Math.max(.02,thetaRefMax),-1.05,1.05)*(pitch*.40);
+    const yP=yC+angularOffset;
+    const hue=t===3?'rgba(255,210,108,.94)':'rgba(98,232,255,.57)';
+    ctx.strokeStyle=hue;ctx.lineWidth=t===3?2.1:1.25;
+    ctx.beginPath();ctx.moveTo(xBead,yBead);ctx.lineTo(xLens,yL);ctx.lineTo(xMLA,yM);ctx.stroke();
+    ctx.beginPath();ctx.moveTo(xMLA,yM);ctx.lineTo(xSen,yP);ctx.stroke();
+    ctx.fillStyle=hue;ctx.fillRect(xSen-3,yP-3,6,6);
+  }
+
+  ctx.fillStyle='#97afbc';ctx.textAlign='center';ctx.font='11px sans-serif';ctx.fillText('MLA = native image plane',xMLA,mid+137);ctx.fillText('lenslet 内位置 → 角度采样',xSen,mid+137);
+  ctx.fillStyle='#83efb4';ctx.textAlign='left';ctx.fillText('改变 Y：整束光在 MLA 上整体平移',54,mid-120);
+  ctx.fillStyle='#ffd26c';ctx.fillText('改变 Z：不同角度光在 MLA 上相对展开 / 收拢',54,mid-104);
+}
+function renderRawBase(canvas,highlightUV=false,progress=1,saveGeom=false){
+  const p=params(),{L,A}=p,S=L*A,g=drawData(canvas,state.raw,S,S,{smooth:true}),ctx=canvas.getContext('2d');
+  drawCircleOverlays(ctx,g,L,A,highlightUV?null:{i:state.selectedLensI,j:state.selectedLensJ});
+  if(highlightUV){
+    const total=L*L,count=clamp(Math.round(total*progress),0,total),active=clamp(count?count-1:0,0,total-1);
+    for(let j=0;j<L;j++)for(let i=0;i<L;i++){
+      const n=j*L+i,x=g.dx+(i*A+state.selectedU+.5)*g.scale,y=g.dy+(j*A+state.selectedV+.5)*g.scale;
+      ctx.fillStyle=n<count?'rgba(98,232,255,.96)':'rgba(152,181,194,.34)';
+      ctx.beginPath();ctx.arc(x,y,Math.max(1.7,g.scale*.30),0,Math.PI*2);ctx.fill();
+      if(n===active){
+        const ox=g.dx+i*A*g.scale,oy=g.dy+j*A*g.scale,side=A*g.scale;
+        ctx.strokeStyle='#ffd26c';ctx.lineWidth=2.6;ctx.strokeRect(ox+1,oy+1,side-2,side-2);
+        ctx.fillStyle='#ffd26c';ctx.beginPath();ctx.arc(x,y,Math.max(3.8,g.scale*.56),0,Math.PI*2);ctx.fill();
+        ctx.strokeStyle='rgba(255,242,197,.96)';ctx.lineWidth=1.4;ctx.beginPath();ctx.arc(x,y,Math.max(6.2,g.scale*.94),0,Math.PI*2);ctx.stroke();
+      }
+    }
+  }
+  if(saveGeom)state.rawGeom=g;return g
+}
+function renderRaw(){renderRawBase(els.raw,false,1,true)}
+function renderLensletZoom(){const p=params(),{L,A}=p,c=els.lensletZoom,ctx=c.getContext('2d'),W=c.width,H=c.height;ctx.fillStyle='#02080d';ctx.fillRect(0,0,W,H);const cell=Math.min((W-45)/A,(H-45)/A),ox=(W-cell*A)/2,oy=(H-cell*A)/2,i0=state.selectedLensI,j0=state.selectedLensJ;let mx=0;for(let av=0;av<A;av++)for(let au=0;au<A;au++){const v=state.raw[(j0*A+av)*(L*A)+(i0*A+au)];mx=Math.max(mx,v)}mx=mx||1;for(let av=0;av<A;av++)for(let au=0;au<A;au++){const val=state.raw[(j0*A+av)*(L*A)+(i0*A+au)]/mx,[r,g,b]=colorMap(val);ctx.fillStyle=`rgb(${r},${g},${b})`;ctx.fillRect(ox+au*cell,oy+av*cell,cell,cell);ctx.strokeStyle='rgba(220,245,255,.17)';ctx.strokeRect(ox+au*cell,oy+av*cell,cell,cell)}ctx.strokeStyle='rgba(255,210,108,.95)';ctx.lineWidth=2;ctx.beginPath();ctx.arc(ox+A*cell/2,oy+A*cell/2,A*cell*.47,0,Math.PI*2);ctx.stroke();ctx.strokeStyle='#62e8ff';ctx.lineWidth=2;ctx.strokeRect(ox+state.selectedU*cell+1,oy+state.selectedV*cell+1,cell-2,cell-2);ctx.fillStyle='#d7ebf3';ctx.font='11px sans-serif';ctx.textAlign='center';ctx.fillText(`u=${state.selectedU-Math.floor(A/2)}, v=${state.selectedV-Math.floor(A/2)}`,W/2,H-10);els.lensletLabel.textContent=`lenslet (i=${i0}, j=${j0}) · circle 内为 ${A}×${A} detector grid`}
+function renderView(progress=1){
+  const p=params(),idx=state.selectedV*p.A+state.selectedU,arr=state.views[idx],count=clamp(Math.round(arr.length*progress),0,arr.length),c=els.view,ctx=c.getContext('2d'),W=c.width,H=c.height;
+  ctx.fillStyle='#02080d';ctx.fillRect(0,0,W,H);
+  const cell=Math.min((W-88)/p.L,(H-92)/p.L),ox=(W-cell*p.L)/2,oy=(H-cell*p.L)/2;let max=0;for(const value of arr)max=Math.max(max,value);max=max||1;
+  for(let j=0;j<p.L;j++)for(let i=0;i<p.L;i++){
+    const n=j*p.L+i,x=ox+i*cell,y=oy+j*cell;
+    if(n<count){const[r,g,b]=colorMap(arr[n]/max);ctx.fillStyle=`rgb(${r},${g},${b})`;ctx.fillRect(x+1,y+1,Math.max(1,cell-2),Math.max(1,cell-2))}
+    else{ctx.fillStyle='#07141c';ctx.fillRect(x+1,y+1,Math.max(1,cell-2),Math.max(1,cell-2))}
+    ctx.strokeStyle='rgba(101,145,166,.27)';ctx.lineWidth=1;ctx.strokeRect(x+.5,y+.5,cell-1,cell-1);
+  }
+  if(count){const n=count-1,i=n%p.L,j=Math.floor(n/p.L);ctx.strokeStyle='#ffd26c';ctx.lineWidth=3;ctx.strokeRect(ox+i*cell+1.5,oy+j*cell+1.5,cell-3,cell-3)}
+  ctx.font='12px sans-serif';ctx.fillStyle='#a9c3cf';ctx.textAlign='center';ctx.fillText('i：lenslet 的横向空间位置 →',ox+cell*p.L/2,oy+cell*p.L+28);
+  ctx.save();ctx.translate(ox-24,oy+cell*p.L/2);ctx.rotate(-Math.PI/2);ctx.fillText('j：lenslet 的纵向空间位置 →',0,0);ctx.restore();
+  const u=normIdx(state.selectedU,p.A),v=normIdx(state.selectedV,p.A);els.viewLabel.textContent=`同一个观察角度 (u=${u.toFixed(2)}, v=${v.toFixed(2)}) · ${count}/${arr.length} 格已填入`
+}
+function stopRearrangement(){state.rearrangeAnim=false;clearTimeout(state.rearrangeTimer);state.rearrangeTimer=null;els.rearrangePlay.textContent=state.rearrangeCount>=L2()?'↺ 重新慢速播放':'▶ 慢速播放'}
+function buildAnglePicker(){const p=params(),A=p.A;els.anglePicker.style.gridTemplateColumns=`repeat(${A},1fr)`;els.anglePicker.setAttribute('role','grid');els.anglePicker.setAttribute('aria-label','选择归一化观察角度');els.anglePicker.innerHTML='';for(let av=0;av<A;av++)for(let au=0;au<A;au++){const b=document.createElement('button'),w=state.transmission[av*A+au],active=au===state.selectedU&&av===state.selectedV;b.type='button';b.className=w>.05?'inside':'outside';b.disabled=w<=.05;b.tabIndex=active?0:-1;b.setAttribute('aria-pressed',active?'true':'false');b.setAttribute('aria-label',`角度索引 u=${au}, v=${av}；归一化角度 ũ=${normIdx(au,A).toFixed(2)}, ṽ=${normIdx(av,A).toFixed(2)}`);if(active)b.classList.add('active');b.title=`索引 (${au},${av}) · 归一化角度 (${normIdx(au,A).toFixed(2)},${normIdx(av,A).toFixed(2)})`;if(w>.05)b.onclick=()=>{stopRearrangement();state.selectedU=au;state.selectedV=av;state.rearrangeCount=0;buildAnglePicker();renderRearrangement();renderLensletZoom()};els.anglePicker.appendChild(b)}}
+function L2(){const p=params();return p.L*p.L}
+function renderRearrangement(){
+  const p=params(),total=L2(),count=clamp(state.rearrangeCount,0,total),frac=count/total,active=clamp(count?count-1:0,0,total-1),i=active%p.L,j=Math.floor(active/p.L),sx=i*p.A+state.selectedU,sy=j*p.A+state.selectedV,rawValue=state.raw[sy*(p.L*p.A)+sx];
+  renderRawBase(els.rawRearrange,true,frac);renderView(frac);els.rearrangeProgress.style.width=`${Math.round(frac*100)}%`;els.rearrangeSeek.max=total;els.rearrangeSeek.value=count;els.extractCounter.textContent=`${count} / ${total}`;
+  els.mappingLens.textContent=`lenslet (i=${i}, j=${j})`;els.mappingRaw.textContent=`Raw[y=${sy}, x=${sx}] · (u=${state.selectedU}, v=${state.selectedV})`;els.mappingView.textContent=`View[j=${j}, i=${i}]`;
+  els.extractExplain.textContent=count?`第 ${count} 步：第 ${j+1} 行、第 ${i+1} 列 lenslet → 输出图相同格子`:'还没有抽取；金框预览第一个 lenslet。';els.extractValue.textContent=count?`pixel = ${rawValue.toFixed(3)}`:'pixel = —';
+  els.rearrangePrev.disabled=count<=0;els.rearrangeNext.disabled=count>=total;
+}
+function renderRawStats(){const p=params();els.statL.textContent=`${p.L}×${p.L}`;els.statA.textContent=`${p.A}×${p.A}`;let valid=0;for(const w of state.transmission)if(w>.05)valid++;els.statViews.textContent=valid}
+function renderMeaningViews(){const host=document.getElementById('meaningViewStrip');if(!host)return;const p=params(),A=p.A,L=p.L,center=Math.floor(A/2),valid=[];for(let av=0;av<A;av++)if(state.transmission[av*A+center]>.05)valid.push(av);if(!valid.length)return;const picks=[valid[0],valid[Math.floor(valid.length/2)],valid[valid.length-1]],names=['一个侧向视角','中心视角','另一侧视角'];host.innerHTML='';picks.forEach((av,k)=>{const box=document.createElement('div');box.className='meaningMini';const c=document.createElement('canvas');c.width=260;c.height=170;box.appendChild(c);const b=document.createElement('b');b.textContent=`${names[k]} · v=${normIdx(av,A).toFixed(2)}`;box.appendChild(b);const sm=document.createElement('small');sm.textContent='整幅视野；每个像素来自不同 lenslet，但共享同一 angular index';box.appendChild(sm);host.appendChild(box);drawData(c,state.views[av*A+center],L,L,{smooth:true})})}
+function renderViewStrip(){const p=params(),A=p.A,L=p.L,center=Math.floor(A/2);els.viewStrip.innerHTML='';const validVs=[];for(let av=0;av<A;av++)if(state.transmission[av*A+center]>.05)validVs.push(av);const idxs=[];for(let k=0;k<5;k++){const q=Math.round(k*(validVs.length-1)/4);idxs.push(validVs[q])}for(const av of idxs){const wrap=document.createElement('div');wrap.className='viewCard';const c=document.createElement('canvas');c.width=220;c.height=190;wrap.appendChild(c);const lab=document.createElement('div');lab.textContent=`v=${normIdx(av,A).toFixed(2)}`;wrap.appendChild(lab);els.viewStrip.appendChild(wrap);drawData(c,state.views[av*A+center],L,L,{smooth:true})}}
+function renderEpi(){const p=params(),A=p.A,L=p.L,c=els.epi,ctx=c.getContext('2d'),W=c.width,H=c.height;ctx.fillStyle='#02080d';ctx.fillRect(0,0,W,H);const centerU=Math.floor(A/2),fixedX=Math.floor(L/2),rows=[];for(let av=0;av<A;av++)if(state.transmission[av*A+centerU]>.05)rows.push(av);const rowH=(H-58)/rows.length,plotX=58,plotW=W-90;ctx.font='10px sans-serif';ctx.textAlign='right';let mx=0;for(const av of rows){const arr=state.views[av*A+centerU];for(let y=0;y<L;y++)mx=Math.max(mx,arr[y*L+fixedX])}mx=mx||1;rows.forEach((av,ri)=>{const arr=state.views[av*A+centerU],yy=24+ri*rowH;for(let y=0;y<L;y++){const value=arr[y*L+fixedX],[r,g,b]=colorMap(value/mx);ctx.fillStyle=`rgb(${r},${g},${b})`;ctx.fillRect(plotX+y*plotW/L,yy,plotW/L+1,rowH+1)}ctx.fillStyle='#8fa9b6';ctx.fillText(normIdx(av,A).toFixed(2),plotX-8,yy+rowH*.68)});ctx.fillStyle='#8fa9b6';ctx.textAlign='center';ctx.fillText(`sample Y position at fixed X index ${fixedX} →`,plotX+plotW/2,H-10);ctx.save();ctx.translate(14,H/2);ctx.rotate(-Math.PI/2);ctx.fillText('normalized angle ṽ →',0,0);ctx.restore();}
+function renderRefocus(){const idx=+els.reconDepth.value,sl=state.recon[idx],p=params();drawData(els.refocus,sl,p.L,p.L,{smooth:true,fixedMax:1});els.reconDepthOut.textContent=`z = ${state.zVals[idx].toFixed(2)}`;els.currentSliceBadge.textContent=`第 ${idx+1} / ${p.RZ} 层`}
+function renderFocusCurve(){const c=els.focusCurve,ctx=c.getContext('2d'),W=c.width,H=c.height,sc=state.focusScore,z=state.zVals,idx=+els.reconDepth.value;ctx.fillStyle='#02080d';ctx.fillRect(0,0,W,H);const L=42,R=18,T=15,B=30,pw=W-L-R,ph=H-T-B;ctx.strokeStyle='#294658';ctx.lineWidth=1;for(let k=0;k<=4;k++){const y=T+ph*k/4;ctx.beginPath();ctx.moveTo(L,y);ctx.lineTo(W-R,y);ctx.stroke()}ctx.strokeStyle='#62e8ff';ctx.lineWidth=2;ctx.beginPath();for(let i=0;i<sc.length;i++){const x=L+pw*i/(sc.length-1),y=T+ph*(1-sc[i]);i?ctx.lineTo(x,y):ctx.moveTo(x,y)}ctx.stroke();const x=L+pw*idx/(sc.length-1);ctx.strokeStyle='#ffd26c';ctx.beginPath();ctx.moveTo(x,T);ctx.lineTo(x,T+ph);ctx.stroke();ctx.fillStyle='#91aab7';ctx.font='10px sans-serif';ctx.textAlign='center';ctx.fillText('-1',L,H-9);ctx.fillText('0',L+pw/2,H-9);ctx.fillText('+1',L+pw,H-9);ctx.fillText('candidate Z',L+pw/2,H-1)}
+function project3D(x,y,z,W,H){const cy=Math.cos(state.rotY),sy=Math.sin(state.rotY),cx=Math.cos(state.rotX),sx=Math.sin(state.rotX);let X=x*cy-z*sy,Z=x*sy+z*cy,Y=y;let Y2=Y*cx-Z*sx,Z2=Y*sx+Z*cx;const scale=Math.min(W,H)*.255/(1+.10*Z2);return{x:W*.51+X*scale,y:H*.52-Y2*scale,depth:Z2,scale}}
+function projectedPolygon(ctx,points,fill,stroke,width=1){ctx.beginPath();points.forEach((p,i)=>i?ctx.lineTo(p.x,p.y):ctx.moveTo(p.x,p.y));ctx.closePath();if(fill){ctx.fillStyle=fill;ctx.fill()}if(stroke){ctx.strokeStyle=stroke;ctx.lineWidth=width;ctx.stroke()}}
+function renderVolume(){
+  const p=params(),c=els.volume,ctx=c.getContext('2d'),W=c.width,H=c.height,current=+els.reconDepth.value;
+  ctx.fillStyle='#02080d';ctx.fillRect(0,0,W,H);
+  ctx.fillStyle='#b8d0dc';ctx.font='13px sans-serif';ctx.textAlign='left';ctx.fillText('每个平面 = 一张 XY 切片',26,31);ctx.fillStyle='#8ca6b4';ctx.font='11px sans-serif';ctx.fillText(`共 ${p.RZ} 层；这里显示 7 张代表切片和当前选中层`,26,51);
+  const indices=new Set([0,5,10,15,20,25,p.RZ-1,current]),order=[...indices].sort((a,b)=>project3D(0,0,state.zVals[a],W,H).depth-project3D(0,0,state.zVals[b],W,H).depth);
+  for(const zi of order){
+    const z=state.zVals[zi],selected=zi===current,corners=[[-1,-1], [1,-1], [1,1], [-1,1]].map(([x,y])=>project3D(x,y,z,W,H));
+    projectedPolygon(ctx,corners,selected?'rgba(255,210,108,.065)':'rgba(20,53,68,.13)',selected?'rgba(255,210,108,.98)':'rgba(111,164,184,.31)',selected?2.8:1);
+    const sl=state.recon[zi],cell=2/p.L;
+    for(let j=0;j<p.L;j++)for(let i=0;i<p.L;i++){
+      const value=sl[j*p.L+i];if(value<(selected?.065:.19))continue;
+      const x=-1+i*cell,y=-1+j*cell,quad=[[x,y],[x+cell,y],[x+cell,y+cell],[x,y+cell]].map(([qx,qy])=>project3D(qx,qy,z,W,H));
+      const[r,g,b]=colorMap(value),alpha=selected?.22+.67*Math.pow(value,.75):.08+.37*value*value;
+      projectedPolygon(ctx,quad,`rgba(${r},${g},${b},${alpha.toFixed(3)})`,null);
+    }
+    const anchor=project3D(1.07,-1.04,z,W,H);ctx.font=selected?'bold 11px sans-serif':'10px sans-serif';ctx.fillStyle=selected?'#ffd26c':'#93adbb';ctx.textAlign='left';ctx.fillText(`Z=${z.toFixed(2)}`,anchor.x+4,anchor.y+3);
+  }
+  const origin=[-1.18,-1.16,-1.10],axes=[[[origin[0],origin[1],origin[2]],[.12,origin[1],origin[2]],'X','#83efb4'],[[origin[0],origin[1],origin[2]],[origin[0],.12,origin[2]],'Y','#7aa7ff'],[[origin[0],origin[1],origin[2]],[origin[0],origin[1],.25],'Z：切片堆叠方向','#ffd26c']];
+  for(const[a,b,label,color]of axes){const start=project3D(...a,W,H),end=project3D(...b,W,H);ctx.strokeStyle=color;ctx.lineWidth=2;ctx.beginPath();ctx.moveTo(start.x,start.y);ctx.lineTo(end.x,end.y);ctx.stroke();ctx.fillStyle=color;ctx.font='11px sans-serif';ctx.fillText(label,end.x+5,end.y-4)}
+  ctx.fillStyle='#c1d6df';ctx.font='12px sans-serif';ctx.textAlign='left';ctx.fillText(`金色平面 = 当前第 ${current+1} 层，Z = ${state.zVals[current].toFixed(2)}`,24,H-21);
+}
+function buildSliceFilmstrip(){
+  const current=+els.reconDepth.value,p=params(),picks=[0,5,10,15,20,25,p.RZ-1];if(!picks.includes(current))picks.push(current);picks.sort((a,b)=>a-b);els.sliceFilmstrip.innerHTML='';
+  for(const zi of picks){const button=document.createElement('button');button.type='button';button.className=`sliceTile${zi===current?' active':''}`;button.title=`切换到第 ${zi+1} 层`;const canvas=document.createElement('canvas');canvas.width=125;canvas.height=125;button.appendChild(canvas);const label=document.createElement('span');label.textContent=`Z ${state.zVals[zi].toFixed(2)}`;button.appendChild(label);button.onclick=()=>{els.reconDepth.value=zi;renderReconTeaching()};els.sliceFilmstrip.appendChild(button);drawData(canvas,state.recon[zi],p.L,p.L,{smooth:true,fixedMax:1})}
+}
+function drawProjection(canvas,data,w,h,xLabel,yLabel,currentRow=null,truth=[]){
+  const ctx=canvas.getContext('2d'),W=canvas.width,H=canvas.height;ctx.fillStyle='#02080d';ctx.fillRect(0,0,W,H);
+  const padL=36,padT=10,padR=13,padB=28,drawW=W-padL-padR,drawH=H-padT-padB,cellW=drawW/w,cellH=drawH/h;
+  for(let y=0;y<h;y++)for(let x=0;x<w;x++){const value=data[y*w+x];if(value<.035)continue;const[r,g,b]=colorMap(value);ctx.fillStyle=`rgb(${r},${g},${b})`;ctx.fillRect(padL+x*cellW,padT+y*cellH,Math.ceil(cellW+.35),Math.ceil(cellH+.35))}
+  ctx.strokeStyle='rgba(145,188,207,.5)';ctx.lineWidth=1;ctx.strokeRect(padL,padT,drawW,drawH);
+  if(currentRow!==null){const py=padT+(currentRow+.5)*cellH;ctx.strokeStyle='#ffd26c';ctx.lineWidth=2;ctx.setLineDash([5,4]);ctx.beginPath();ctx.moveTo(padL,py);ctx.lineTo(padL+drawW,py);ctx.stroke();ctx.setLineDash([])}
+  for(const point of truth){const px=padL+(point.x+.5)*cellW,py=padT+(point.y+.5)*cellH;ctx.strokeStyle='rgba(255,230,163,.9)';ctx.lineWidth=1.5;ctx.beginPath();ctx.arc(px,py,4,0,Math.PI*2);ctx.stroke()}
+  ctx.fillStyle='#a8bfcb';ctx.font='10px sans-serif';ctx.textAlign='center';ctx.fillText(xLabel,padL+drawW/2,H-8);ctx.save();ctx.translate(12,padT+drawH/2);ctx.rotate(-Math.PI/2);ctx.fillText(yLabel,0,0);ctx.restore();
+}
+function renderOrthogonal(){
+  const p=params(),L=p.L,RZ=p.RZ,xy=new Float32Array(L*L),xz=new Float32Array(RZ*L),yz=new Float32Array(RZ*L);
+  for(let zi=0;zi<RZ;zi++){const sl=state.recon[zi];for(let y=0;y<L;y++)for(let x=0;x<L;x++){const value=sl[y*L+x];xy[y*L+x]=Math.max(xy[y*L+x],value);xz[zi*L+x]=Math.max(xz[zi*L+x],value);yz[zi*L+y]=Math.max(yz[zi*L+y],value)}}
+  const truthXY=state.objects.map(o=>({x:(o.x+1)*(L-1)/2,y:(o.y+1)*(L-1)/2})),truthXZ=state.objects.map(o=>({x:(o.x+1)*(L-1)/2,y:(o.z+1)*(RZ-1)/2})),truthYZ=state.objects.map(o=>({x:(o.y+1)*(L-1)/2,y:(o.z+1)*(RZ-1)/2}));
+  drawProjection(els.orthoXY,xy,L,L,'X 横向位置','Y 横向位置',null,truthXY);drawProjection(els.orthoXZ,xz,L,RZ,'X 横向位置','Z 轴向深度',+els.reconDepth.value,truthXZ);drawProjection(els.orthoYZ,yz,L,RZ,'Y 横向位置','Z 轴向深度',+els.reconDepth.value,truthYZ);
+}
+function peakIndex(){let peak=0;for(let i=1;i<state.focusScore.length;i++)if(state.focusScore[i]>state.focusScore[peak])peak=i;return peak}
+function renderCandidateCompare(){const p=params(),current=+els.reconDepth.value,peak=peakIndex();drawData(els.compareCurrent,state.recon[current],p.L,p.L,{smooth:true,fixedMax:1});drawData(els.comparePeak,state.recon[peak],p.L,p.L,{smooth:true,fixedMax:1});els.compareCurrentLabel.textContent=`当前候选 Z = ${state.zVals[current].toFixed(2)}`;els.comparePeakLabel.textContent=`全局清晰峰 Z = ${state.zVals[peak].toFixed(2)}`}
+function renderReconSummary(){const p=params(),current=+els.reconDepth.value,peak=peakIndex();els.summaryCurrent.textContent=`Z = ${state.zVals[current].toFixed(2)} · 第 ${current+1} 层`;els.summaryPeak.textContent=`Z = ${state.zVals[peak].toFixed(2)}`;els.summaryDims.textContent=`${p.L} × ${p.L} × ${p.RZ}（X × Y × Z）`}
+function renderReconTeaching(){ensureRecon();renderCandidateCompare();renderRefocus();renderFocusCurve();renderVolume();buildSliceFilmstrip();renderOrthogonal();renderReconSummary()}
+function renderLabels(){const p=params();els.yOut.textContent=p.y.toFixed(2);els.zOut.textContent=p.z.toFixed(2);els.lOut.textContent=`${p.L}×${p.L}`;els.aOut.textContent=`${p.A}×${p.A}`;els.kOut.textContent=p.k.toFixed(1);els.sigmaOut.textContent=p.sigma.toFixed(2);els.noiseOut.textContent=p.noise.toFixed(3);els.bgOut.textContent=p.bg.toFixed(3);els.reconDepth.max=p.RZ-1;if(+els.reconDepth.value>p.RZ-1)els.reconDepth.value=p.RZ-1}
+function renderAll(){renderLabels();if(state.step===0)renderOptics();if(state.step===1){renderRaw();renderLensletZoom();renderRawStats()}if(state.step===2){buildAnglePicker();renderRearrangement();renderMeaningViews()}if(state.step===3){renderViewStrip();renderEpi()}if(state.step===4)renderReconTeaching()}
+function setStep(n){if(n!==2&&state.rearrangeAnim)stopRearrangement();if(n!==4&&state.focusAnim)stopFocusScan();if(n!==0)stopZScan();state.step=n;document.querySelectorAll('.step').forEach((b,i)=>{b.classList.toggle('active',i===n);b.classList.toggle('done',i<n);b.setAttribute('aria-current',i===n?'step':'false')});document.querySelectorAll('.stepPage').forEach((p,i)=>p.classList.toggle('active',i===n));const reduced=matchMedia('(prefers-reduced-motion: reduce)').matches;window.scrollTo({top:document.querySelector('.stepper').offsetTop-8,behavior:reduced?'auto':'smooth'});renderAll()}
+document.querySelectorAll('.step').forEach(b=>b.onclick=()=>setStep(+b.dataset.step));
+let simTimer=null;function schedule(source='A'){clearTimeout(simTimer);simTimer=setTimeout(()=>{if(state.mode==='budget')applyBudget(source);simulate()},35)}
+function applyBudget(source){if(state.mode!=='budget')return;let L=+els.lenslets.value,A=+els.angular.value;if(source==='L'){A=Math.floor(state.fixedSensor/L);if(A%2===0)A--;A=clamp(A,5,11);els.angular.value=A}else{L=Math.floor(state.fixedSensor/A);if(L%2===0)L--;L=clamp(L,7,21);els.lenslets.value=L}}
+for(const e of [els.preset,els.objY,els.objZ,els.disparity,els.sigma,els.noise,els.background])e.addEventListener('input',()=>schedule('A'));els.angular.addEventListener('input',()=>schedule('A'));els.lenslets.addEventListener('input',()=>schedule('L'));els.reconDepth.addEventListener('input',()=>renderReconTeaching());
+els.advancedBtn.setAttribute('aria-controls','advanced');els.advancedBtn.setAttribute('aria-expanded','false');els.advancedBtn.onclick=()=>{els.advanced.classList.toggle('open');const open=els.advanced.classList.contains('open');els.advancedBtn.classList.toggle('active',open);els.advancedBtn.setAttribute('aria-expanded',open?'true':'false')};
+els.modeFree.onclick=()=>{state.mode='free';els.modeFree.classList.add('active');els.modeBudget.classList.remove('active');els.budgetNote.textContent='适合先分别理解两个参数。';simulate()};
+els.modeBudget.onclick=()=>{state.mode='budget';state.fixedSensor=(+els.lenslets.value)*(+els.angular.value);els.modeBudget.classList.add('active');els.modeFree.classList.remove('active');els.budgetNote.textContent=`固定约 ${state.fixedSensor}×${state.fixedSensor} sensor pixels：角度采样增加会挤占空间采样。`;simulate()};
+els.circleOn.onclick=()=>{state.showCircles=true;els.circleOn.classList.add('active');els.circleOff.classList.remove('active');renderRaw();renderRearrangement()};els.circleOff.onclick=()=>{state.showCircles=false;els.circleOff.classList.add('active');els.circleOn.classList.remove('active');renderRaw();renderRearrangement()};
+function stopZScan(){state.zAnim=false;els.scanZBtn.textContent='↔ 自动扫 Z';els.scanZBtn.setAttribute('aria-pressed','false')}
+els.resetBtn.onclick=()=>{stopRearrangement();stopFocusScan();stopZScan();els.preset.value='one';els.objY.value=0;els.objZ.value=.48;els.lenslets.value=11;els.angular.value=11;els.disparity.value=2.7;els.sigma.value=.55;els.noise.value=.025;els.background.value=.080;state.mode='free';state.showCircles=true;state.selectedU=5;state.selectedV=5;state.selectedLensI=5;state.selectedLensJ=5;state.rearrangeCount=0;els.modeFree.classList.add('active');els.modeBudget.classList.remove('active');els.circleOn.classList.add('active');els.circleOff.classList.remove('active');els.reconDepth.value=8;setStep(0);simulate()};
+els.scanZBtn.setAttribute('aria-pressed','false');els.scanZBtn.onclick=()=>{state.zAnim=!state.zAnim;els.scanZBtn.textContent=state.zAnim?'■ 停止扫 Z':'↔ 自动扫 Z';els.scanZBtn.setAttribute('aria-pressed',state.zAnim?'true':'false');if(state.zAnim)requestAnimationFrame(zLoop)};let zPhase=.6,zLast=0;function zLoop(t){if(!state.zAnim)return;if(t-zLast>90){zLast=t;zPhase+=.06;els.objZ.value=(.78*Math.sin(zPhase)).toFixed(2);simulate()}requestAnimationFrame(zLoop)}
+function queueRearrangeStep(){if(!state.rearrangeAnim)return;state.rearrangeCount=Math.min(L2(),state.rearrangeCount+1);renderRearrangement();if(state.rearrangeCount>=L2()){stopRearrangement();return}state.rearrangeTimer=setTimeout(queueRearrangeStep,+els.rearrangeSpeed.value)}
+els.rearrangePlay.onclick=()=>{if(state.rearrangeAnim){stopRearrangement();return}if(state.rearrangeCount>=L2())state.rearrangeCount=0;state.rearrangeAnim=true;els.rearrangePlay.textContent='Ⅱ 暂停';queueRearrangeStep()};
+els.rearrangePrev.onclick=()=>{stopRearrangement();state.rearrangeCount=Math.max(0,state.rearrangeCount-1);renderRearrangement()};
+els.rearrangeNext.onclick=()=>{stopRearrangement();state.rearrangeCount=Math.min(L2(),state.rearrangeCount+1);renderRearrangement()};
+els.rearrangeRow.onclick=()=>{stopRearrangement();const L=params().L;state.rearrangeCount=Math.min(L2(),Math.ceil(Math.max(1,state.rearrangeCount)/L)*L);renderRearrangement()};
+els.rearrangeAll.onclick=()=>{stopRearrangement();state.rearrangeCount=L2();renderRearrangement()};
+els.rearrangeReset.onclick=()=>{stopRearrangement();state.rearrangeCount=0;renderRearrangement()};
+els.rearrangeSeek.addEventListener('input',()=>{stopRearrangement();state.rearrangeCount=+els.rearrangeSeek.value;renderRearrangement()});
+function stopFocusScan(){state.focusAnim=false;clearTimeout(state.focusTimer);state.focusTimer=null;els.focusScan.textContent='▶ 逐层扫描'}
+els.focusScan.onclick=()=>{ensureRecon();if(state.focusAnim){stopFocusScan();return}state.focusAnim=true;els.focusScan.textContent='Ⅱ 暂停扫描';let i=0;function tick(){if(!state.focusAnim)return;els.reconDepth.value=i;renderReconTeaching();i++;if(i<state.zVals.length)state.focusTimer=setTimeout(tick,320);else stopFocusScan()}tick()};
+function rawCoords(e,canvas){const p=params(),g=state.rawGeom,r=canvas.getBoundingClientRect(),cx=(e.clientX-r.left)*canvas.width/r.width,cy=(e.clientY-r.top)*canvas.height/r.height;if(cx<g.dx||cy<g.dy||cx>=g.dx+g.dw||cy>=g.dy+g.dh)return null;const sx=Math.floor((cx-g.dx)/g.scale),sy=Math.floor((cy-g.dy)/g.scale);return{sx,sy,i:Math.floor(sx/p.A),j:Math.floor(sy/p.A),au:sx%p.A,av:sy%p.A}}
+function describeRaw(q){const p=params(),inside=state.transmission[q.av*p.A+q.au]>.05;els.rawHover.innerHTML=`传感器像素 <b>(${q.sx},${q.sy})</b><br>→ 微透镜 <b>(i=${q.i}, j=${q.j})</b><br>→ 内部角度索引 <b>(u<sub>idx</sub>=${q.au}, v<sub>idx</sub>=${q.av})</b><br>→ 归一化角度 <b>(ũ=${normIdx(q.au,p.A).toFixed(2)}, ṽ=${normIdx(q.av,p.A).toFixed(2)})</b>${inside?'':'<br><span style="color:#ffb28d">位于圆形 pupil 支持域之外</span>'}`}
+els.raw.addEventListener('pointermove',e=>{const q=rawCoords(e,els.raw);if(q)describeRaw(q)});
+els.raw.addEventListener('click',e=>{const q=rawCoords(e,els.raw);if(!q)return;describeRaw(q);stopRearrangement();state.selectedLensI=q.i;state.selectedLensJ=q.j;state.selectedU=q.au;state.selectedV=q.av;state.rearrangeCount=0;renderRaw();renderLensletZoom();buildAnglePicker();renderRearrangement()});
+els.volume.addEventListener('pointerdown',e=>{state.drag=true;state.lastMouse={x:e.clientX,y:e.clientY};els.volume.setPointerCapture?.(e.pointerId)});els.volume.addEventListener('pointerup',()=>state.drag=false);els.volume.addEventListener('pointercancel',()=>state.drag=false);els.volume.addEventListener('pointermove',e=>{if(!state.drag)return;const dx=e.clientX-state.lastMouse.x,dy=e.clientY-state.lastMouse.y;state.lastMouse={x:e.clientX,y:e.clientY};state.rotY+=dx*.009;state.rotX=clamp(state.rotX+dy*.009,-1.2,1.2);renderVolume()});els.volume.addEventListener('keydown',e=>{const d=.12;if(e.key==='ArrowLeft')state.rotY-=d;else if(e.key==='ArrowRight')state.rotY+=d;else if(e.key==='ArrowUp')state.rotX=clamp(state.rotX-d,-1.2,1.2);else if(e.key==='ArrowDown')state.rotX=clamp(state.rotX+d,-1.2,1.2);else if(e.key==='Home'){state.rotX=-.34;state.rotY=.72}else return;e.preventDefault();renderVolume()});
+document.addEventListener('visibilitychange',()=>{if(document.hidden){stopRearrangement();stopFocusScan();stopZScan()}});
+const tour=[{step:0,text:'先看第 1 步：拖 Y 时 bead 只横向移动；拖 Z 时 bead 只沿光轴移动。注意 conventional LFM 的 MLA 就位于 native image plane，离焦才让同一物点的不同角度光扩展到多个 lenslets。'},{step:1,text:'第 2 步只看 Raw：一排排圆是 microlens 后的 pupil / microimage 支持域，不是样品里有很多圆。'},{step:2,text:'第 3 步先点“下一个”：左侧金框定位一个 lenslet 中固定的 (u,v)，右侧同一个 (i,j) 格子亮起。再用慢速播放、暂停或拖动进度条逐步观察。'},{step:3,text:'第 4 步看五个 v-view 和 y–v 图：拖 Y 会让整条轨迹整体平移；拖 Z 会改变轨迹斜率。两种效应因此可以直观看出区别。'},{step:4,text:'最后逐层扫描候选 Z：每个候选 Z 生成一张 XY 切片；所有 XY 切片沿 Z 堆叠就是 volume。再用 XY、XZ、YZ 三个方向检查结构和轴向拉长。'}];
+els.tourBtn.onclick=()=>{state.tourIndex=0;els.tourTip.classList.add('show');setStep(tour[0].step);els.tourText.textContent=tour[0].text;els.tourNext.textContent='下一步 →'};els.tourNext.onclick=()=>{state.tourIndex++;if(state.tourIndex>=tour.length){els.tourTip.classList.remove('show');state.tourIndex=-1;return}const t=tour[state.tourIndex];setStep(t.step);els.tourText.textContent=t.text;els.tourNext.textContent=state.tourIndex===tour.length-1?'完成':'下一步 →'};
+// Initial
+state.selectedU=Math.floor(+els.angular.value/2);state.selectedV=state.selectedU;state.selectedLensI=Math.floor(+els.lenslets.value/2);state.selectedLensJ=state.selectedLensI;simulate();
+window.__LFM_DIAGNOSTICS__=()=>{const p=params(),S=p.L*p.A;let maxRawViewError=0;for(let j=0;j<p.L;j++)for(let i=0;i<p.L;i++)for(let v=0;v<p.A;v++)for(let u=0;u<p.A;u++)maxRawViewError=Math.max(maxRawViewError,Math.abs(state.raw[(j*p.A+v)*S+(i*p.A+u)]-state.views[v*p.A+u][j*p.L+i]));ensureRecon();return{version:'0.3.0',maxRawViewError,dimensions:[p.L,p.L,p.RZ],zTrue:p.preset==='one'?p.z:null,zPeak:state.zVals[peakIndex()],validViews:Array.from(state.transmission).filter(w=>w>.05).length}}
+})();
+</script>
+</body>
+</html>
